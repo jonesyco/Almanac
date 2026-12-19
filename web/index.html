@@ -1,193 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self'; connect-src 'self'">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="css/fonts.css">
-    <link rel="stylesheet" href="css/quill.snow.css">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
-    <title>PlayCal</title>
-  </head>
-  <body>
-    <div class="content">
-  <!-- Animated Background -->
-  <svg id="gradient-rotate" preserveAspectRatio="none" viewBox="0 0 500 500" >
-    <defs>
-      <linearGradient x1="0%" y1="0%" y2="100%" id="a">
-        <stop id="color-stop-1" stop-color="#22C8F6" offset="0%"></stop>
-        <stop id="color-stop-2" stop-color="#20C498" offset="65%"></stop>
-        <stop id="color-stop-3" stop-color="#189932" offset="100%"></stop>
-      </linearGradient>
-    </defs>
-    <path fill="url(#a)" d="M0 0h500v500H0z"></path>
-  </svg>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self'; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/quill.snow.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+  <title>PlayCal</title>
+</head>
+<body data-style="glass">
 
-  <svg id="gradient-rotate-dark" preserveAspectRatio="none" viewBox="0 0 500 500" style="display:none" >
-    <defs>
-      <linearGradient x1="0%" y1="0%" y2="100%" id="b">
-        <stop id="color-stop-1-dark" stop-color="#033645" offset="0%"></stop>
-        <stop id="color-stop-2-dark" stop-color="#033527" offset="65%"></stop>
-        <stop id="color-stop-3-dark" stop-color="#022707" offset="100%"></stop>
-      </linearGradient>
-    </defs>
-    <path fill="url(#b)" d="M0 0h500v500H0z"></path>
-  </svg>
-      
-  <!-- Year Container -->
-  <div id="displayYear"></div>
-    
-  <!-- Calendar Table -->
-  <div id="appContainer" class="center">
-      <table id="calendar" class="center">
+<!-- Classic-style backgrounds (static) -->
+<svg id="gradient-light" class="bgSvg" preserveAspectRatio="none" viewBox="0 0 500 500" aria-hidden="true">
+  <defs>
+    <linearGradient x1="0%" y1="0%" y2="100%" id="gradLight">
+      <stop stop-color="#22C8F6" offset="0%"></stop>
+      <stop stop-color="#20C498" offset="65%"></stop>
+      <stop stop-color="#189932" offset="100%"></stop>
+    </linearGradient>
+  </defs>
+  <path fill="url(#gradLight)" d="M0 0h500v500H0z"></path>
+</svg>
+<svg id="gradient-dark" class="bgSvg" preserveAspectRatio="none" viewBox="0 0 500 500" aria-hidden="true">
+  <defs>
+    <linearGradient x1="0%" y1="0%" y2="100%" id="gradDark">
+      <stop stop-color="#033645" offset="0%"></stop>
+      <stop stop-color="#033527" offset="65%"></stop>
+      <stop stop-color="#022707" offset="100%"></stop>
+    </linearGradient>
+  </defs>
+  <path fill="url(#gradDark)" d="M0 0h500v500H0z"></path>
+</svg>
+<div id="displayYear" aria-hidden="true"></div>
+
+<div id="layout">
+  <!-- Year calendar: one row per month -->
+  <main id="appContainer">
+    <table id="calendar">
       <thead>
-        <tr style="max-height:20px;overflow:hidden;">
-          <th class="dayOfWeek">
-            <a class="arrows previous" title="Previous year">&#171;</a><a id="optionsBtn" class="optionsBtn" title="Settings">&star;</a><a class="arrows next" title="Next year">&#187;</a>
+        <tr>
+          <th class="dayOfWeek corner">
+            <a class="arrows previous" title="Previous year (&larr;)">&lsaquo;</a><span id="cornerYear" class="cornerYear"></span><a class="arrows next" title="Next year (&rarr;)">&rsaquo;</a>
           </th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
           <th class="dayOfWeek">T</th>
           <th class="dayOfWeek">W</th>
           <th class="dayOfWeek">Th</th>
           <th class="dayOfWeek">F</th>
-          <th class="dayOfWeek">S</th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">S</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
           <th class="dayOfWeek">T</th>
           <th class="dayOfWeek">W</th>
           <th class="dayOfWeek">Th</th>
           <th class="dayOfWeek">F</th>
-          <th class="dayOfWeek">S</th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">S</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
           <th class="dayOfWeek">T</th>
           <th class="dayOfWeek">W</th>
           <th class="dayOfWeek">Th</th>
           <th class="dayOfWeek">F</th>
-          <th class="dayOfWeek">S</th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">S</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
           <th class="dayOfWeek">T</th>
           <th class="dayOfWeek">W</th>
           <th class="dayOfWeek">Th</th>
           <th class="dayOfWeek">F</th>
-          <th class="dayOfWeek">S</th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">S</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
           <th class="dayOfWeek">T</th>
           <th class="dayOfWeek">W</th>
           <th class="dayOfWeek">Th</th>
           <th class="dayOfWeek">F</th>
-          <th class="dayOfWeek">S</th>
-          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek wkend">S</th>
+          <th class="dayOfWeek wkend">Su</th>
           <th class="dayOfWeek">M</th>
         </tr>
       </thead>
       <tbody id="calendar-body"></tbody>
     </table>
     <div id="eventLayer"></div>
-  </div>
-  <!-- Modal Window -->
-  <div id="modal" class="modal invisible">
-    <div class="modal-content">
-      <div class="modal-heading  clearfix">
-        <!-- Tabbed Navigation -->
-        <div class="tab">
-          <button class="tablinks" data-tab="summary" id="defaultOpen">summary</button>
-          <button class="tablinks" data-tab="tasks">tasks</button>
-          <button class="tablinks" data-tab="journal">journal</button>
-          <button class="tablinks" data-tab="events">events</button>
-          <button class="modalClose" id="modalClose" title="Close (Esc)">&times;</button>
-        </div>
-      </div>
-      <input type="hidden" name="saveDate" id="saveDate">
-      
-      <!-- Summary Tab -->
-       <div id="summary" class="tabcontent">
-        <div class="container">
-          <div class="summary">
-            <div class="relContainer">
-                <h2 id="modalDate" class="tabHeading"></h2>
-                <div class="weatherContainer"></div>
-                <div class="row summaryRow">
-                  <div class="column summaryMainColumn">
-                    <h3 class="summaryHeading">Events</h3>
-                    <ul id="summaryEvents"></ul>
-                    <section id="horoscopeSection" hidden>
-                      <h3 class="summaryHeading">Horoscope</h3>
-                      <div id="horoscopeContainer" class="horoscopeContainer"></div>
-                    </section>
-                    <h3 class="summaryHeading">Journal</h3>
-                    <p id="journalPreview" class="journalPreview"></p>
-                  </div>
-                  <div class="column summaryTasksColumn">
-                    <h3 class="summaryHeading">Tasks</h3>
-                    <ul id="summaryTasks"></ul>
-                  </div>
-                </div>
+  </main>
 
-            </div>
-          </div>
+  <!-- Always-visible "today" panel -->
+  <aside id="rail" class="rail">
+    <div class="railTop">
+      <div>
+        <div id="railWeekday" class="railWeekday"></div>
+        <div id="railDate" class="railDate"></div>
+      </div>
+      <button id="optionsBtn" class="iconBtn" title="Settings">&#9734;</button>
+    </div>
+    <div class="yearProgress" title="Year progress"><div id="yearProgressBar"></div></div>
+    <div id="yearProgressText" class="railMuted"></div>
+
+    <div id="railWeather" class="railCard railWeather" hidden></div>
+
+    <section class="railCard">
+      <div class="railCardHead">
+        <h3>Today</h3>
+        <button id="railCarried" class="chip" hidden></button>
+      </div>
+      <ul id="railTasks" class="checkList"></ul>
+      <form id="railTaskForm" class="inlineForm" autocomplete="off">
+        <input type="text" id="railTaskInput" placeholder="Add a task for today&hellip;">
+      </form>
+    </section>
+
+    <section class="railCard">
+      <div class="railCardHead"><h3>Coming up</h3></div>
+      <ul id="railEvents" class="railEvents"></ul>
+    </section>
+
+    <section class="railCard railJournal">
+      <div class="railCardHead"><h3>Journal</h3><button id="railJournalBtn" class="linkBtn">Write &rarr;</button></div>
+      <p id="railJournal" class="railMuted"></p>
+    </section>
+  </aside>
+</div>
+
+<!-- Day panel (slides in from the right) -->
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <header class="drawerHead">
+    <div>
+      <div id="dayWeekday" class="drawerWeekday"></div>
+      <h2 id="dayTitle" class="drawerTitle"></h2>
+    </div>
+    <div class="weatherContainer"></div>
+    <button id="drawerClose" class="iconBtn closeBtn" title="Close (Esc)">&times;</button>
+  </header>
+
+  <div class="drawerBody">
+    <section id="eventsSection" class="card">
+      <div class="cardHead">
+        <h3>Events</h3>
+        <button id="eventAddBtn" class="linkBtn" type="button">+ Add</button>
+      </div>
+      <ul id="eventList" class="eventList"></ul>
+      <form id="eventForm" class="eventForm" autocomplete="off" hidden>
+        <div class="formTitle" id="eventFormHeading">New event</div>
+        <input type="text" id="eventTitle" placeholder="Title, e.g. Vacation" required>
+        <div class="eventDates">
+          <input type="date" id="eventStart" required>
+          <span>to</span>
+          <input type="date" id="eventEnd" required>
         </div>
-      </div> 
-     <!-- Tasks Tab -->
-      <div id="tasks" class="tabcontent">
-        <div class="container">
-          <div class="tasks">
-            <div class="relContainer">
-                <h2 class="tabHeading"><span id="tasksDate"></span><span class="tabHeadingRight">Tasks</span> </h2>
-                <ul class="taskList" id="taskList"></ul>
-                <form id="taskForm">
-                    <input type="text" id="taskInput" class="newTask" placeholder="add a task..." autocomplete="off">
-                    <button type="submit" class="button addTaskBtn">Add</button>
-                </form>
-                <section id="carriedOver" class="carriedOver" hidden>
-                  <h3 class="carriedHeading">Carried over <span id="carriedOverCount" class="carriedCount"></span></h3>
-                  <ul class="carriedOverList" id="carriedOverList"></ul>
-                </section>
-            </div>
-          </div>
+        <div class="swatches" id="eventColors"></div>
+        <div class="formButtons">
+          <button type="submit" class="button primary" id="eventSubmit">Add event</button>
+          <button type="button" class="button" id="eventCancel">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tasksSection" class="card">
+      <div class="cardHead"><h3>Tasks</h3></div>
+      <ul id="taskList" class="checkList"></ul>
+      <form id="taskForm" class="inlineForm" autocomplete="off">
+        <input type="text" id="taskInput" placeholder="Add a task&hellip;">
+      </form>
+      <section id="carriedOver" class="carriedOver" hidden>
+        <h4>Carried over <span id="carriedOverCount" class="count"></span></h4>
+        <ul class="checkList carriedOverList" id="carriedOverList"></ul>
+      </section>
+    </section>
+
+    <section id="journalSection" class="card journalCard">
+      <div class="cardHead">
+        <h3>Journal</h3>
+        <div class="cardActions">
+          <button id="saveJournalBtn" class="linkBtn">Save</button>
+          <button id="deleteDailyJournal" class="linkBtn danger">Delete</button>
         </div>
       </div>
-      <!-- Events Tab -->
-      <div id="events" class="tabcontent">
-        <div class="container">
-          <div class="events">
-            <div class="relContainer">
-              <h2 class="tabHeading"><span id="eventsDate"></span><span class="tabHeadingRight">Events</span></h2>
-              <ul id="eventList" class="eventList"></ul>
-              <h3 class="tabHeading" id="eventFormHeading">New event</h3>
-              <form id="eventForm" autocomplete="off">
-                <label for="eventTitle">Title</label>
-                <input type="text" id="eventTitle" placeholder="e.g. Vacation" required>
-                <label for="eventStart">Dates</label>
-                <div class="eventDates">
-                  <input type="date" id="eventStart" required>
-                  <span>to</span>
-                  <input type="date" id="eventEnd" required>
-                </div>
-                <span>Color</span>
-                <div class="swatches" id="eventColors"></div>
-                <div class="eventFormButtons">
-                  <button type="submit" class="button" id="eventSubmit">Add event</button>
-                  <button type="button" class="button" id="eventCancel" hidden>Cancel edit</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Journal Tab -->
-      <div id="journal" class="tabcontent">
-        <div class="container">
-          <div class="journal">
-            <div class="relContainer">
-               <h2 class="tabHeading"><span id="journalDate"></span><span class="tabHeadingRight">Daily Journal</span></h2>
-                <!-- Journal Formatting -->
-               <div id="toolbar" >
+      <div id="toolbar">
                     <span class="ql-formats">
                         <select class="ql-header" >
                           <option value="1" label="Heading">Heading</option>
@@ -227,40 +219,38 @@
                         
                     </span>
                </div>
-              <div id="journalEditor" class="journalSpace"></div>
-              <div class="journalBtnContainer">
-                  <button id="saveJournalBtn" class="button saveJournalBtn">Save</button>
-                  <button id="deleteDailyJournal" class="button deleteDailyJournal">Delete</button>
-              </div>
-            </div>
-          </div>
-        </div>
-    </div>
-     
-  </div>
-</div>
+      <div id="journalEditor" class="journalSpace"></div>
+    </section>
 
+    <section id="horoscopeSection" class="card" hidden>
+      <div class="cardHead"><h3>Horoscope</h3></div>
+      <div id="horoscopeContainer" class="horoscopeContainer"></div>
+    </section>
+  </div>
+</aside>
 
 <div id="snackbar-container"></div>
 
+<!-- Settings: hover the tab at the bottom, or pin open with the star -->
 <div id="settingsPanel">
   <div id="handle"><span>options</span></div>
   <div class="settingsGrid">
     <div class="settingsGroup">
-      <span class="settingsLabel">Theme</span>
-      <label><input type="radio" name="theme" value="light" checked> light</label>
-      <label><input type="radio" name="theme" value="dark"> dark</label>
-      <label><input type="radio" name="theme" value="none"> none</label>
+      <span class="settingsLabel">Style</span>
+      <label><input type="radio" name="style" value="glass"> Glass</label>
+      <label><input type="radio" name="style" value="paper"> Paper</label>
+      <label><input type="radio" name="style" value="heatmap"> Heatmap</label>
+      <label><input type="radio" name="style" value="classic"> Classic</label>
+      <label><input type="radio" name="style" value="classic-dark"> Classic dark</label>
     </div>
     <div class="settingsGroup">
-      <label for="zipCode" class="zipLabel">ZIP code</label>
-      <input type="text" id="zipCode" class="zipCode" placeholder="97202" size="12" maxlength="10">
-    </div>
-    <div class="settingsGroup">
-      <label><input type="checkbox" id="showWeather"> Weather / moon phase</label>
+      <label><input type="checkbox" id="showRail"> Today panel</label>
+      <label><input type="checkbox" id="showWeather"> Weather / moon</label>
       <label><input type="checkbox" id="enableSounds"> Sounds</label>
     </div>
     <div class="settingsGroup">
+      <label for="zipCode">ZIP</label>
+      <input type="text" id="zipCode" class="zipCode" placeholder="97202" maxlength="10">
       <label><input type="checkbox" id="enableHoroscope"> Horoscope</label>
       <select id="zodiacSign" class="zodiacSign">
         <option>Aries</option><option>Taurus</option><option>Gemini</option><option>Cancer</option>
@@ -270,16 +260,13 @@
     </div>
   </div>
 </div>
-  
-</div>
 
 <audio id="clickTone" src="sounds/tone.wav" preload="auto"></audio>
 
 <script src="scripts/localforage.min.js"></script>
-  <script src="scripts/quill.js"></script>
-  <script src="scripts/image-resize.min.js"></script>
-  <script src="scripts/fittext.js"></script>
-  <script src="scripts/events.js"></script>
-  <script src="scripts/app.js"></script>
+<script src="scripts/quill.js"></script>
+<script src="scripts/image-resize.min.js"></script>
+<script src="scripts/events.js"></script>
+<script src="scripts/app.js"></script>
 </body>
 </html>

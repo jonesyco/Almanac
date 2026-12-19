@@ -51,11 +51,13 @@ function CompareEvents(a, b) {
 async function LoadEvents() {
   const value = await LoadContent("events");
   events = Array.isArray(value) ? value : [];
-  RenderEventBars();
+  RenderEventBarsSoon();
 }
 
 function SaveEvents() {
   RenderEventBars();
+  HighlightDates();
+  RenderRailEvents();
   return SaveContent("events", events);
 }
 
@@ -102,8 +104,10 @@ function RenderEventBars() {
     if (!firstCell) continue;
     const cellRect = firstCell.getBoundingClientRect();
     const numberHeight = firstCell.querySelector("span").getBoundingClientRect().height + 6;
+    // Styles choose full bars with titles, or thin coloured lines (Heatmap).
+    const thin = getComputedStyle(document.body).getPropertyValue("--event-bar-mode").trim() === "thin";
     const gap = 2;
-    const barHeight = Math.max(14, Math.min(24, Math.round(cellRect.height * 0.2)));
+    const barHeight = thin ? 4 : Math.max(14, Math.min(24, Math.round(cellRect.height * 0.2)));
     const maxLanes = Math.max(1, Math.floor((cellRect.height - numberHeight) / (barHeight + gap)));
     const hidden = new Map(); // iso -> count of events not drawn
 
@@ -125,11 +129,11 @@ function RenderEventBars() {
       bar.className = "eventBar";
       if (seg.segStart === seg.ev.start) bar.classList.add("startsHere");
       if (seg.segEnd === seg.ev.end) bar.classList.add("endsHere");
-      bar.style.background = seg.ev.color;
+      bar.style.setProperty("--c", seg.ev.color);
       bar.style.left = a.left - origin.left + 3 + "px";
       bar.style.width = b.right - a.left - 6 + "px";
       bar.style.height = barHeight + "px";
-      bar.style.top = a.bottom - origin.top - (seg.lane + 1) * (barHeight + gap) - 2 + "px";
+      bar.style.top = a.bottom - origin.top - (seg.lane + 1) * (barHeight + gap) - (thin ? 4 : 2) + "px";
       bar.textContent = seg.ev.title;
       bar.title = seg.ev.title + " (" + RangeText(seg.ev) + ")";
       bar.dataset.id = seg.ev.id;
@@ -158,7 +162,7 @@ function BuildColorSwatches() {
   const box = el("eventColors");
   EVENT_COLORS.forEach((color, i) => {
     const label = document.createElement("label");
-    label.style.background = color;
+    label.style.setProperty("--c", color);
     label.title = color;
     const input = document.createElement("input");
     input.type = "radio";
@@ -181,15 +185,17 @@ function SetColor(color) {
   });
 }
 
-/// ResetEventForm(start, end) : empty "new event" form for the given range
-function ResetEventForm(startIso, endIso) {
+/// ResetEventForm(start, end, show) : empty "new event" form for the given range;
+/// the form stays collapsed behind "+ Add" unless show is true.
+function ResetEventForm(startIso, endIso, show = false) {
   editingEventId = null;
+  el("eventForm").hidden = !show;
+  el("eventAddBtn").hidden = show;
   el("eventTitle").value = "";
   el("eventStart").value = startIso;
   el("eventEnd").value = endIso || startIso;
   el("eventFormHeading").textContent = "New event";
   el("eventSubmit").textContent = "Add event";
-  el("eventCancel").hidden = true;
   // Rotate through colours so neighbouring events differ.
   SetColor(EVENT_COLORS[events.length % EVENT_COLORS.length]);
 }
@@ -204,7 +210,8 @@ function EditEvent(id) {
   SetColor(ev.color);
   el("eventFormHeading").textContent = "Edit event";
   el("eventSubmit").textContent = "Save changes";
-  el("eventCancel").hidden = false;
+  el("eventForm").hidden = false;
+  el("eventAddBtn").hidden = true;
   el("eventTitle").focus();
 }
 
@@ -215,7 +222,6 @@ function DeleteEvent(id) {
   if (editingEventId === id) ResetEventForm(IsoFromKey(dateKey));
   SaveEvents();
   RenderEventList();
-  RenderSummaryEvents();
   ShowSnackbar("Event deleted");
 }
 
@@ -239,7 +245,6 @@ function SubmitEvent(e) {
   SaveEvents();
   ResetEventForm(IsoFromKey(dateKey));
   RenderEventList();
-  RenderSummaryEvents();
   Clicker();
 }
 
@@ -260,7 +265,7 @@ function RenderEventList() {
     const li = document.createElement("li");
     const dot = document.createElement("span");
     dot.className = "eventDot";
-    dot.style.background = ev.color;
+    dot.style.setProperty("--c", ev.color);
     const title = document.createElement("span");
     title.className = "eventTitle";
     title.textContent = ev.title;
@@ -282,35 +287,11 @@ function RenderEventList() {
   }
 }
 
-/// RenderSummaryEvents() : events list on the summary tab
-function RenderSummaryEvents() {
-  const list = el("summaryEvents");
-  list.innerHTML = "";
-  if (!dateKey) return;
-  const todays = EventsOn(IsoFromKey(dateKey));
-  if (!todays.length) {
-    const li = document.createElement("li");
-    li.className = "empty";
-    li.textContent = "No events";
-    list.appendChild(li);
-  }
-  for (const ev of todays) {
-    const li = document.createElement("li");
-    const dot = document.createElement("span");
-    dot.className = "eventDot";
-    dot.style.background = ev.color;
-    li.append(dot, document.createTextNode(ev.title + " \u00b7 " + RangeText(ev)));
-    list.appendChild(li);
-  }
-}
-
-/// PrepareEventsTab(range) : called when the day view opens
-function PrepareEventsTab(range) {
-  el("eventsDate").textContent = LongDate(dateKey);
-  if (range) ResetEventForm(range.start, range.end);
+/// PrepareEvents(range) : called when a day opens; a range opens the form pre-filled
+function PrepareEvents(range) {
+  if (range) ResetEventForm(range.start, range.end, true);
   else ResetEventForm(IsoFromKey(dateKey));
   RenderEventList();
-  RenderSummaryEvents();
 }
 
 /// ---------------------------------------------------------------------------
@@ -335,12 +316,16 @@ function BindEventControls() {
   BuildColorSwatches();
   el("eventForm").addEventListener("submit", SubmitEvent);
   el("eventCancel").addEventListener("click", () => ResetEventForm(IsoFromKey(dateKey)));
+  el("eventAddBtn").addEventListener("click", () => {
+    ResetEventForm(IsoFromKey(dateKey), null, true);
+    el("eventTitle").focus();
+  });
   el("eventStart").addEventListener("change", () => {
     if (el("eventEnd").value < el("eventStart").value) el("eventEnd").value = el("eventStart").value;
   });
 
   calendarBody.addEventListener("mousedown", (e) => {
-    if (e.button !== 0 || IsModalOpen()) return;
+    if (e.button !== 0) return;
     const cell = e.target.closest("td[id]");
     if (!cell) return;
     dragAnchor = cell.id;
@@ -363,8 +348,8 @@ function BindEventControls() {
     let start = IsoFromKey(a);
     let end = IsoFromKey(b);
     if (end < start) [start, end] = [end, start];
-    OpenModal(el(KeyFromDate(DateFromIso(start))), { tab: "events", range: { start, end } });
-    el("eventTitle").focus();
+    OpenDay(el(KeyFromDate(DateFromIso(start))), { focus: "events", range: { start, end } })
+      .then(() => el("eventTitle").focus());
   });
 
   // Double-clicking a bar opens the day under the pointer with that event ready to edit.
@@ -375,9 +360,12 @@ function BindEventControls() {
     const ev = events.find((x) => x.id === bar.dataset.id);
     const target = cell || (ev && el(KeyFromDate(DateFromIso(ev.start))));
     if (!target) return;
-    OpenModal(target, { tab: "events" });
-    if (ev) EditEvent(ev.id);
+    OpenDay(target, { focus: "events" }).then(() => {
+      if (ev) EditEvent(ev.id);
+    });
   });
 
   window.addEventListener("resize", RenderEventBarsSoon);
+  // The calendar's width changes when the today panel is shown or hidden.
+  new ResizeObserver(RenderEventBarsSoon).observe(el("appContainer"));
 }

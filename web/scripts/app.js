@@ -6,22 +6,22 @@
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DATE_KEY_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})-(tasks|journal|horoscope)$/;
 const LONG_DATE = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
+const STYLES = ["glass", "paper", "heatmap", "classic", "classic-dark"];
 
 const el = (id) => document.getElementById(id);
 
 const displayYearContainer = el("displayYear");
 const calendarBody = el("calendar-body");
-const modal = el("modal");
+const drawer = el("drawer");
 const settingsPanel = el("settingsPanel");
-const gradientLight = el("gradient-rotate");
-const gradientDark = el("gradient-rotate-dark");
 
 /// User settings (persisted) and which API features have keys configured.
 const settings = {
+  style: "glass",
+  rail: true,
   zipCode: "97202",
   weather: true,
   sound: false,
-  theme: "light",
   horoscope: false,
   zodiacSign: "Scorpio",
 };
@@ -29,8 +29,8 @@ const features = { weather: false, horoscope: false };
 
 let today = new Date();
 let displayYear = today.getFullYear();
-let dateKey = "";          // date currently open in the modal, e.g. "2026-12-19"
-let tasks = [];
+let dateKey = "";          // day open in the day panel, e.g. "2026-12-19"
+let tasks = [];            // tasks of the open day
 let quill = null;
 let journalDirty = false;
 let journalSaveTimer = null;
@@ -49,6 +49,14 @@ function DateFromKey(key) {
 
 function LongDate(key) {
   return DateFromKey(key).toLocaleDateString(undefined, LONG_DATE);
+}
+
+function TodayKey() {
+  return KeyFromDate(today);
+}
+
+function StartOfDay(d) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
 /// HtmlToText(html) : plain text of stored journal HTML (parsed inertly)
@@ -100,6 +108,7 @@ async function CleanUpStorage() {
 /// ---------------------------------------------------------------------------
 function UpdateYear() {
   displayYearContainer.textContent = displayYear;
+  el("cornerYear").textContent = displayYear;
   DisplayYear(displayYear);
 }
 
@@ -119,6 +128,7 @@ function DisplayYear(year) {
   for (let m = 0; m < 12; m++) {
     calendarBody.appendChild(DisplayMonth(m, year));
   }
+  if (dateKey && el(dateKey)) el(dateKey).classList.add("activeDate");
   HighlightDates();
   RenderEventBarsSoon();
 }
@@ -127,7 +137,8 @@ function DisplayMonth(month, year) {
   const row = document.createElement("tr");
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayKey = KeyFromDate(today);
+  const todayKey = TodayKey();
+  const todayStart = StartOfDay(today);
 
   const label = document.createElement("td");
   label.className = "month";
@@ -145,6 +156,7 @@ function DisplayMonth(month, year) {
       const weekend = j % 7 === 0 || j % 7 === 6;
       cell.classList.add(weekend ? "weekend" : "weekday");
       if (key === todayKey) cell.classList.add("today");
+      else if (new Date(year, month, day) < todayStart) cell.classList.add("past");
       const span = document.createElement("span");
       span.textContent = day;
       cell.appendChild(span);
@@ -154,79 +166,128 @@ function DisplayMonth(month, year) {
   return row;
 }
 
-/// HighlightDates() : marks the corner of each day that has tasks or a journal entry
+/// HighlightDates() : marks days that have tasks or a journal entry, and gives
+/// every day an activity level (0-4) used by the Heatmap style.
 async function HighlightDates() {
-  document.querySelectorAll("td.hasEvent").forEach((c) => c.classList.remove("hasEvent"));
+  const score = new Map();
+  const marked = new Set(); // days with tasks or a journal entry
+  const add = (key, n) => score.set(key, (score.get(key) || 0) + n);
   try {
-    const keys = await localforage.keys();
-    for (const key of keys) {
-      const m = DATE_KEY_RE.exec(key);
+    for (const storeKey of await localforage.keys()) {
+      const m = DATE_KEY_RE.exec(storeKey);
       if (!m || m[4] === "horoscope" || Number(m[1]) !== displayYear) continue;
-      const cell = el(m[1] + "-" + m[2] + "-" + m[3]);
-      if (cell) cell.classList.add("hasEvent");
+      const key = m[1] + "-" + m[2] + "-" + m[3];
+      if (m[4] === "journal") {
+        add(key, 2);
+      } else {
+        const list = await LoadContent(storeKey);
+        add(key, Array.isArray(list) ? list.length : 0);
+      }
+      marked.add(key);
     }
   } catch (err) {
     console.error(err);
   }
+  for (const ev of events) {
+    for (let d = DateFromIso(ev.start); IsoFromDate(d) <= ev.end; d.setDate(d.getDate() + 1)) {
+      if (d.getFullYear() === displayYear) add(KeyFromDate(d), 1);
+    }
+  }
+  calendarBody.querySelectorAll("td[id]").forEach((cell) => {
+    const s = score.get(cell.id) || 0;
+    cell.dataset.level = s === 0 ? 0 : s === 1 ? 1 : s <= 3 ? 2 : s <= 5 ? 3 : 4;
+    cell.classList.toggle("hasEvent", marked.has(cell.id));
+  });
 }
 
-/// CheckForNewDay() : moves the "today" highlight after midnight (the page never reloads)
+/// CheckForNewDay() : the page never reloads, so roll "today" over at midnight
 function CheckForNewDay() {
+  SetTimeTint();
   const now = new Date();
-  if (KeyFromDate(now) === KeyFromDate(today)) return;
+  if (KeyFromDate(now) === TodayKey()) return;
   const oldYear = today.getFullYear();
   today = now;
-  if (displayYear === oldYear && displayYear !== today.getFullYear() && !IsModalOpen()) {
+  if (displayYear === oldYear && displayYear !== today.getFullYear()) {
     displayYear = today.getFullYear();
     UpdateYear();
-    return;
+  } else {
+    calendarBody.querySelectorAll("td.today").forEach((c) => {
+      c.classList.remove("today");
+      c.classList.add("past");
+    });
+    const cell = el(TodayKey());
+    if (cell) cell.classList.add("today");
   }
-  document.querySelectorAll("td.today").forEach((c) => c.classList.remove("today"));
-  const cell = el(KeyFromDate(today));
-  if (cell) cell.classList.add("today");
+  RenderRail();
+}
+
+/// SetTimeTint() : Glass background hue follows the time of day, in 15-minute
+/// steps (a CSS variable change, so nothing animates in between).
+const TINT_STOPS = [
+  [0, 235], [5, 250], [7, 285], [9, 205], [13, 195], [17, 215], [19, 300], [21, 255], [24, 235],
+];
+let lastTintStep = -1;
+function SetTimeTint() {
+  const now = new Date();
+  const step = now.getHours() * 4 + Math.floor(now.getMinutes() / 15);
+  if (step === lastTintStep) return;
+  lastTintStep = step;
+  const h = step / 4;
+  let i = 0;
+  while (TINT_STOPS[i + 1][0] <= h) i++;
+  const [h0, hue0] = TINT_STOPS[i];
+  const [h1, hue1] = TINT_STOPS[i + 1];
+  const hue = hue0 + ((hue1 - hue0) * (h - h0)) / (h1 - h0);
+  document.body.style.setProperty("--tint-h", Math.round(hue));
 }
 
 /// ---------------------------------------------------------------------------
-/// Modal
+/// Day panel
 /// ---------------------------------------------------------------------------
-function IsModalOpen() {
-  return modal.classList.contains("visible");
+function IsDayOpen() {
+  return drawer.classList.contains("open");
 }
 
-function ShowObject(object) {
-  object.classList.add("visible");
-  object.classList.remove("invisible");
-}
-
-function HideObject(object) {
-  object.classList.add("invisible");
-  object.classList.remove("visible");
-}
-
-/// OpenModal(cell, options) : opens the day view for a calendar cell.
-/// options.tab picks the starting tab; options.range pre-fills a new event.
-function OpenModal(cell, options = {}) {
-  if (IsModalOpen()) return;
+/// OpenDay(cell, options) : shows the day panel for a calendar cell (or switches
+/// to it if the panel is already open). options.focus scrolls to "events",
+/// "tasks" or "journal"; options.range pre-fills a new event.
+async function OpenDay(cell, options = {}) {
+  if (!cell) return;
+  if (IsDayOpen() && dateKey !== cell.id && journalDirty) await SaveJournal();
+  document.querySelectorAll(".activeDate").forEach((c) => c.classList.remove("activeDate"));
   dateKey = cell.id;
   cell.classList.add("activeDate");
 
-  const heading = LongDate(dateKey);
-  el("modalDate").textContent = heading;
-  el("journalDate").textContent = heading;
-  el("tasksDate").textContent = heading;
+  const d = DateFromKey(dateKey);
+  el("dayWeekday").textContent = d.toLocaleDateString(undefined, { weekday: "long" });
+  el("dayTitle").textContent = d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
 
-  PrepareEventsTab(options.range);
-  SelectTab(options.tab || "summary");
-  LoadPanels(dateKey);
+  PrepareEvents(options.range);
+  LoadJournal(dateKey);
+  LoadTasks(dateKey);
+  LoadCarriedOver(dateKey);
+  RenderHoroscope(dateKey);
   RenderWeather(dateKey);
-  ShowObject(modal);
+
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
   Clicker();
+
+  const target = { events: "eventsSection", tasks: "tasksSection", journal: "journalSection" }[options.focus];
+  if (target) {
+    el(target).scrollIntoView({ block: "start" });
+    if (options.focus === "tasks") el("taskInput").focus();
+    if (options.focus === "journal") setTimeout(() => quill.focus(), 50);
+  } else {
+    drawer.querySelector(".drawerBody").scrollTop = 0;
+  }
 }
 
-/// CloseModal() : saves pending journal edits, tidies storage, refreshes markers
-async function CloseModal() {
-  if (!IsModalOpen()) return;
-  HideObject(modal);
+/// CloseDay() : saves pending journal edits, tidies storage, refreshes markers
+async function CloseDay() {
+  if (!IsDayOpen()) return;
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
   document.querySelectorAll(".activeDate").forEach((c) => c.classList.remove("activeDate"));
   if (journalDirty) await SaveJournal();
   dateKey = "";
@@ -234,31 +295,7 @@ async function CloseModal() {
   el("carriedOverList").innerHTML = "";
   await CleanUpStorage();
   HighlightDates();
-}
-
-/// SelectTab(name) : tab control of the modal
-function SelectTab(name) {
-  document.querySelectorAll(".tabcontent").forEach((t) => {
-    t.style.display = t.id === name ? "block" : "none";
-  });
-  document.querySelectorAll(".tablinks").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === name);
-  });
-  if (name === "summary") {
-    RenderSummary();
-    RenderSummaryEvents();
-  }
-  if (name === "events") el("eventTitle").focus();
-  if (name === "tasks") el("taskInput").focus();
-  if (name === "journal" && quill) quill.focus();
-}
-
-/// LoadPanels(key) : loads tab content for the open day
-function LoadPanels(key) {
-  LoadJournal(key);
-  LoadTasks(key);
-  LoadCarriedOver(key);
-  RenderHoroscope(key);
+  RenderRail();
 }
 
 /// ---------------------------------------------------------------------------
@@ -268,13 +305,18 @@ async function LoadTasks(key) {
   const value = await LoadContent(key + "-tasks");
   if (key !== dateKey) return; // another day was opened meanwhile
   tasks = Array.isArray(value) ? value : [];
-  RenderTaskList(el("taskList"), tasks, key, true);
-  RenderSummary();
+  RenderTaskList(el("taskList"), tasks, key);
 }
 
-/// LoadCarriedOver(key) : every unfinished task from days before key, oldest first.
-/// Ticking one off saves it back to the day it came from.
-async function LoadCarriedOver(key) {
+function SaveTasks(key, list) {
+  const done = list.length ? SaveContent(key + "-tasks", list) : RemoveContent(key + "-tasks");
+  return done.then(() => {
+    if (key === TodayKey() || DateFromKey(key) < StartOfDay(today)) RenderRail();
+  });
+}
+
+/// CollectCarriedOver(key) : every unfinished task from days before key, oldest first
+async function CollectCarriedOver(key) {
   const cutoff = DateFromKey(key);
   const found = [];
   for (const storeKey of await localforage.keys()) {
@@ -289,16 +331,20 @@ async function LoadCarriedOver(key) {
       if (!obj.done) found.push({ obj, list, dayKey, day });
     }
   }
-  if (key !== dateKey) return;
-  found.sort((a, b) => a.day - b.day);
-  RenderCarriedOver(found);
+  return found.sort((a, b) => a.day - b.day);
 }
 
+async function LoadCarriedOver(key) {
+  const items = await CollectCarriedOver(key);
+  if (key !== dateKey) return;
+  RenderCarriedOver(items);
+}
+
+/// RenderCarriedOver(items) : ticking one off saves it back to the day it came from
 function RenderCarriedOver(items) {
-  const section = el("carriedOver");
   const listEl = el("carriedOverList");
   listEl.innerHTML = "";
-  section.hidden = items.length === 0;
+  el("carriedOver").hidden = items.length === 0;
   el("carriedOverCount").textContent = items.length;
   for (const { obj, list, dayKey, day } of items) {
     const li = document.createElement("li");
@@ -317,29 +363,26 @@ function RenderCarriedOver(items) {
     text.textContent = obj.task;
     const when = document.createElement("span");
     when.className = "carriedFrom";
-    when.textContent = day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
-      (day.getFullYear() !== today.getFullYear() ? ", " + day.getFullYear() : "");
+    when.textContent = ShortDayLabel(day);
     label.append(checkbox, text);
     li.append(label, when);
     listEl.appendChild(li);
   }
 }
 
-function SaveTasks(key, list) {
-  return list.length ? SaveContent(key + "-tasks", list) : RemoveContent(key + "-tasks");
+function ShortDayLabel(day) {
+  return day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+    (day.getFullYear() !== today.getFullYear() ? ", " + day.getFullYear() : "");
 }
 
-/// RenderTaskList(listEl, list, key, deletable) : checkbox list bound to the task objects
-function RenderTaskList(listEl, list, key, deletable) {
+/// RenderTaskList(listEl, list, key, options) : checkbox list bound to the task objects
+function RenderTaskList(listEl, list, key, options = {}) {
   listEl.innerHTML = "";
-  if (!list.length) {
-    if (!deletable) {
-      const li = document.createElement("li");
-      li.className = "empty";
-      li.textContent = "None listed";
-      listEl.appendChild(li);
-    }
-    return;
+  if (!list.length && options.emptyText) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = options.emptyText;
+    listEl.appendChild(li);
   }
   list.forEach((obj) => {
     const li = document.createElement("li");
@@ -353,33 +396,34 @@ function RenderTaskList(listEl, list, key, deletable) {
     checkbox.addEventListener("change", () => {
       obj.done = checkbox.checked;
       li.classList.toggle("on", obj.done);
-      SaveTasks(key, list);
+      SaveTasks(key, list).then(() => SyncOpenDay(key));
       Clicker();
-      RenderSummary();
     });
     const text = document.createElement("span");
     text.textContent = obj.task;
     label.append(checkbox, text);
     li.appendChild(label);
 
-    if (deletable) {
-      const btnDel = document.createElement("button");
-      btnDel.className = "btn_del";
-      btnDel.title = "Delete task";
-      btnDel.addEventListener("click", () => {
-        const i = list.indexOf(obj);
-        if (i !== -1) list.splice(i, 1);
-        SaveTasks(key, list);
-        RenderTaskList(listEl, list, key, deletable);
-        RenderSummary();
-      });
-      li.appendChild(btnDel);
-    }
+    const btnDel = document.createElement("button");
+    btnDel.className = "btn_del";
+    btnDel.title = "Delete task";
+    btnDel.addEventListener("click", () => {
+      const i = list.indexOf(obj);
+      if (i !== -1) list.splice(i, 1);
+      SaveTasks(key, list).then(() => SyncOpenDay(key));
+      RenderTaskList(listEl, list, key, options);
+    });
+    li.appendChild(btnDel);
     listEl.appendChild(li);
   });
 }
 
-/// AddTask(e) : adds a task from the input box
+/// SyncOpenDay(key) : the rail and the day panel can show the same day's tasks
+function SyncOpenDay(key) {
+  if (IsDayOpen() && key === dateKey) LoadTasks(dateKey);
+}
+
+/// AddTask(e) : adds a task from the day panel
 function AddTask(e) {
   e.preventDefault();
   const input = el("taskInput");
@@ -388,34 +432,8 @@ function AddTask(e) {
   tasks.push({ id: crypto.randomUUID(), task: text, done: false });
   input.value = "";
   SaveTasks(dateKey, tasks);
-  RenderTaskList(el("taskList"), tasks, dateKey, true);
-  RenderSummary();
+  RenderTaskList(el("taskList"), tasks, dateKey);
   Clicker();
-}
-
-/// RenderSummary() : today's tasks and a journal preview on the summary tab
-function RenderSummary() {
-  const list = el("summaryTasks");
-  list.innerHTML = "";
-  if (!tasks.length) {
-    const li = document.createElement("li");
-    li.className = "empty";
-    li.textContent = "No tasks";
-    list.appendChild(li);
-  }
-  tasks.forEach((t) => {
-    const li = document.createElement("li");
-    li.className = t.done ? "done" : "";
-    li.textContent = (t.done ? "\u2713 " : "\u2022 ") + t.task;
-    list.appendChild(li);
-  });
-
-  const preview = el("journalPreview");
-  const text = quill ? quill.getText().trim() : "";
-  preview.textContent = text
-    ? text.length > 600 ? text.slice(0, 600) + "\u2026" : text
-    : "No journal entry for this day.";
-  preview.classList.toggle("empty", !text);
 }
 
 /// ---------------------------------------------------------------------------
@@ -424,7 +442,7 @@ function RenderSummary() {
 function JournalInit() {
   const options = {
     theme: "snow",
-    placeholder: "type something...",
+    placeholder: "How was the day?",
     modules: { toolbar: "#toolbar", imageResize: { displaySize: true } },
   };
   try {
@@ -449,17 +467,18 @@ async function LoadJournal(key) {
   quill.setContents(quill.clipboard.convert({ html: value || "" }), "silent");
   quill.history.clear();
   journalDirty = false;
-  RenderSummary();
 }
 
 /// SaveJournal() : saves the open day's journal (removes it if empty)
-function SaveJournal() {
+async function SaveJournal() {
   clearTimeout(journalSaveTimer);
-  if (!dateKey) return Promise.resolve();
+  if (!dateKey) return;
   journalDirty = false;
-  const key = dateKey + "-journal";
+  const key = dateKey;
   const empty = !quill.getText().trim() && !quill.root.querySelector("img");
-  return empty ? RemoveContent(key) : SaveContent(key, quill.root.innerHTML);
+  if (empty) await RemoveContent(key + "-journal");
+  else await SaveContent(key + "-journal", quill.root.innerHTML);
+  if (key === TodayKey()) RenderRail();
 }
 
 async function DeleteJournal() {
@@ -470,6 +489,7 @@ async function DeleteJournal() {
   quill.history.clear();
   journalDirty = false;
   await RemoveContent(dateKey + "-journal");
+  if (dateKey === TodayKey()) RenderRail();
   ShowSnackbar("Journal entry deleted");
 }
 
@@ -493,32 +513,41 @@ function MoonPhase(p) {
   return MOON_PHASES[index];
 }
 
+function WeatherEnabled() {
+  return settings.weather && features.weather && window.playcal;
+}
+
+function MoonImage(phase) {
+  const [icon, name] = MoonPhase(phase);
+  const img = document.createElement("img");
+  img.className = "moonphase";
+  img.src = "images/" + icon;
+  img.alt = name;
+  img.title = name;
+  return [img, name];
+}
+
 async function RenderWeather(key) {
   const container = document.querySelector(".weatherContainer");
   container.innerHTML = "";
-  if (!settings.weather || !features.weather) return;
+  if (!WeatherEnabled()) return;
   container.textContent = "Loading weather\u2026";
   const result = await window.playcal.weather(settings.zipCode, key);
   if (key !== dateKey) return;
   container.innerHTML = "";
   if (!result || result.error) {
-    container.textContent = "Weather unavailable" + (result && result.error ? ": " + result.error : "");
+    container.textContent = "Weather unavailable";
+    container.title = result && result.error ? result.error : "";
     return;
   }
-  const [icon, phaseName] = MoonPhase(result.moonphase);
   const temps = document.createElement("div");
-  temps.className = "weatherTemps";
   temps.textContent =
     Math.round(result.tempmin) + "\u00b0 \u2013 " + Math.round(result.tempmax) + "\u00b0F" +
     (result.conditions ? " \u00b7 " + result.conditions : "");
   const moon = document.createElement("div");
   moon.className = "weatherMoon";
-  const img = document.createElement("img");
-  img.className = "moonphase";
-  img.src = "images/" + icon;
-  img.alt = phaseName;
-  img.title = phaseName;
-  moon.append(img, document.createTextNode(phaseName));
+  const [img, name] = MoonImage(result.moonphase);
+  moon.append(img, document.createTextNode(name));
   container.append(temps, moon);
 }
 
@@ -537,7 +566,7 @@ async function RenderHoroscope(key) {
   let saved = await LoadContent(storeKey);
   if (key !== dateKey) return;
 
-  const isToday = key === KeyFromDate(today);
+  const isToday = key === TodayKey();
   if ((!saved || saved.sign !== settings.zodiacSign) && isToday && features.horoscope) {
     container.textContent = "Consulting the stars\u2026";
     const result = await window.playcal.horoscope(settings.zodiacSign);
@@ -574,16 +603,164 @@ async function RenderHoroscope(key) {
 }
 
 /// ---------------------------------------------------------------------------
+/// Today panel (rail)
+/// ---------------------------------------------------------------------------
+let railTasks = [];
+
+async function RenderRail() {
+  if (!settings.rail) return;
+  const key = TodayKey();
+  const d = StartOfDay(today);
+
+  el("railWeekday").textContent = d.toLocaleDateString(undefined, { weekday: "long" });
+  el("railDate").textContent = d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  const yearStart = new Date(d.getFullYear(), 0, 1);
+  const daysInYear = (new Date(d.getFullYear() + 1, 0, 1) - yearStart) / 864e5;
+  const dayOfYear = Math.round((d - yearStart) / 864e5) + 1;
+  el("yearProgressBar").style.width = ((dayOfYear / daysInYear) * 100).toFixed(1) + "%";
+  el("yearProgressText").textContent =
+    "Day " + dayOfYear + " of " + daysInYear + " \u00b7 " + (daysInYear - dayOfYear) + " days left";
+
+  // Today's tasks
+  const value = await LoadContent(key + "-tasks");
+  railTasks = Array.isArray(value) ? value : [];
+  RenderTaskList(el("railTasks"), railTasks, key, { emptyText: "Nothing yet" });
+
+  // Carried-over count
+  const carried = await CollectCarriedOver(key);
+  const chip = el("railCarried");
+  chip.hidden = carried.length === 0;
+  chip.textContent = carried.length + " carried over";
+
+  // Upcoming events
+  RenderRailEvents();
+
+  // Journal preview
+  const journal = HtmlToText(await LoadContent(key + "-journal"));
+  el("railJournal").textContent = journal
+    ? journal.length > 220 ? journal.slice(0, 220) + "\u2026" : journal
+    : "Nothing written today.";
+  el("railJournalBtn").textContent = journal ? "Open \u2192" : "Write \u2192";
+}
+
+function RenderRailEvents() {
+  const list = el("railEvents");
+  list.innerHTML = "";
+  const todayIso = IsoFromDate(today);
+  const upcoming = events
+    .filter((ev) => ev.end >= todayIso)
+    .sort(CompareEvents)
+    .slice(0, 8);
+  if (!upcoming.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "No upcoming events";
+    list.appendChild(li);
+    return;
+  }
+  for (const ev of upcoming) {
+    const li = document.createElement("li");
+    const dot = document.createElement("span");
+    dot.className = "eventDot";
+    dot.style.setProperty("--c", ev.color);
+    const title = document.createElement("span");
+    title.className = "evTitle";
+    title.textContent = ev.title;
+    const when = document.createElement("span");
+    when.className = "when";
+    when.textContent = WhenText(ev, todayIso);
+    li.title = ev.title + " (" + RangeText(ev) + ")";
+    li.append(dot, title, when);
+    li.addEventListener("click", () => {
+      const start = ev.start < todayIso ? todayIso : ev.start;
+      const d = DateFromIso(start);
+      if (d.getFullYear() !== displayYear) {
+        displayYear = d.getFullYear();
+        UpdateYear();
+      }
+      OpenDay(el(KeyFromDate(d)), { focus: "events" });
+    });
+    list.appendChild(li);
+  }
+}
+
+function WhenText(ev, todayIso) {
+  if (ev.start === todayIso && ev.end === todayIso) return "today";
+  if (ev.start <= todayIso) return ev.end === todayIso ? "ends today" : "now \u00b7 to " + ShortDate(ev.end);
+  const days = Math.round((DateFromIso(ev.start) - DateFromIso(todayIso)) / 864e5);
+  if (days === 1) return "tomorrow";
+  if (days < 7) return DateFromIso(ev.start).toLocaleDateString(undefined, { weekday: "long" });
+  return ShortDate(ev.start);
+}
+
+/// RenderRailWeather() : today's weather, refreshed hourly
+async function RenderRailWeather() {
+  const box = el("railWeather");
+  if (!WeatherEnabled() || !settings.rail) {
+    box.hidden = true;
+    return;
+  }
+  const result = await window.playcal.weather(settings.zipCode, TodayKey());
+  if (!result || result.error) {
+    box.hidden = true;
+    return;
+  }
+  box.innerHTML = "";
+  const [img, name] = MoonImage(result.moonphase);
+  const text = document.createElement("div");
+  const temp = document.createElement("div");
+  temp.className = "railTemp";
+  temp.textContent = Math.round(result.tempmin) + "\u00b0 / " + Math.round(result.tempmax) + "\u00b0";
+  const sub = document.createElement("div");
+  sub.className = "railMuted";
+  sub.textContent = (result.conditions || "") + " \u00b7 " + name;
+  text.append(temp, sub);
+  box.append(img, text);
+  box.hidden = false;
+}
+
+function OpenToday(focus) {
+  if (displayYear !== today.getFullYear()) {
+    displayYear = today.getFullYear();
+    UpdateYear();
+  }
+  OpenDay(el(TodayKey()), { focus });
+}
+
+function AddRailTask(e) {
+  e.preventDefault();
+  const input = el("railTaskInput");
+  const text = input.value.trim();
+  if (!text) return;
+  railTasks.push({ id: crypto.randomUUID(), task: text, done: false });
+  input.value = "";
+  const key = TodayKey();
+  SaveTasks(key, railTasks).then(() => {
+    SyncOpenDay(key);
+    HighlightDates();
+  });
+  Clicker();
+}
+
+/// ---------------------------------------------------------------------------
 /// Settings
 /// ---------------------------------------------------------------------------
 function CheckZip(value) {
   return /^\d{5}(-\d{4})?$/.test(String(value));
 }
 
-function ApplyTheme(theme) {
-  gradientLight.style.display = theme === "light" ? "block" : "none";
-  gradientDark.style.display = theme === "dark" ? "block" : "none";
-  document.body.dataset.theme = theme;
+function ApplyStyle(style) {
+  document.body.dataset.style = style;
+  RenderEventBarsSoon();
+}
+
+function ApplyRail(show) {
+  document.body.classList.toggle("no-rail", !show);
+  if (show) {
+    RenderRail();
+    RenderRailWeather();
+  }
+  RenderEventBarsSoon();
 }
 
 /// LoadGlobalSettings() : reads saved settings and syncs the settings panel
@@ -592,41 +769,57 @@ async function LoadGlobalSettings() {
     Object.assign(features, await window.playcal.features());
   }
 
-  const [zip, weather, sound, theme, horoscope, sign] = await Promise.all(
-    ["zipCode", "showWeather", "enableSounds", "theme", "enableHoroscope", "zodiacSign"].map(LoadContent)
-  );
+  const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign"];
+  const [style, rail, zip, weather, sound, horoscope, sign] = await Promise.all(names.map(LoadContent));
+  if (STYLES.includes(style)) settings.style = style;
+  if (typeof rail === "boolean") settings.rail = rail;
   if (CheckZip(zip)) settings.zipCode = zip;
   if (typeof weather === "boolean") settings.weather = weather;
   if (typeof sound === "boolean") settings.sound = sound;
-  if (["light", "dark", "none"].includes(theme)) settings.theme = theme;
   if (typeof horoscope === "boolean") settings.horoscope = horoscope;
   if (typeof sign === "string") settings.zodiacSign = sign;
 
+  document.querySelectorAll('input[name="style"]').forEach((r) => {
+    r.checked = r.value === settings.style;
+  });
+  el("showRail").checked = settings.rail;
   el("zipCode").value = settings.zipCode;
   el("showWeather").checked = settings.weather;
   el("enableSounds").checked = settings.sound;
   el("enableHoroscope").checked = settings.horoscope;
   el("zodiacSign").value = settings.zodiacSign;
-  document.querySelectorAll('input[name="theme"]').forEach((r) => {
-    r.checked = r.value === settings.theme;
-  });
-  ApplyTheme(settings.theme);
 
   if (!features.weather) {
     el("showWeather").disabled = true;
     el("showWeather").parentElement.title = "Add visualCrossingKey to config.json to enable";
   }
   if (!features.horoscope) {
-    el("enableHoroscope").parentElement.title =
-      "Add rapidApiKey to config.json to fetch new horoscopes";
+    el("enableHoroscope").parentElement.title = "Add rapidApiKey to config.json to fetch new horoscopes";
   }
+  ApplyStyle(settings.style);
+  ApplyRail(settings.rail);
 }
 
 function BindSettings() {
+  document.querySelectorAll('input[name="style"]').forEach((radio) => {
+    radio.addEventListener("change", (e) => {
+      settings.style = e.target.value;
+      SaveContent("style", settings.style);
+      ApplyStyle(settings.style);
+    });
+  });
+
+  el("showRail").addEventListener("change", (e) => {
+    settings.rail = e.target.checked;
+    SaveContent("showRail", settings.rail);
+    ApplyRail(settings.rail);
+  });
+
   el("showWeather").addEventListener("change", (e) => {
     settings.weather = e.target.checked;
     SaveContent("showWeather", settings.weather);
-    ShowSnackbar(settings.weather ? "Weather/moon phase enabled" : "Weather/moon phase disabled");
+    RenderRailWeather();
+    ShowSnackbar(settings.weather ? "Weather enabled" : "Weather disabled");
   });
 
   el("enableSounds").addEventListener("change", (e) => {
@@ -639,13 +832,14 @@ function BindSettings() {
   el("enableHoroscope").addEventListener("change", (e) => {
     settings.horoscope = e.target.checked;
     SaveContent("enableHoroscope", settings.horoscope);
+    if (dateKey) RenderHoroscope(dateKey);
     ShowSnackbar(settings.horoscope ? "Horoscope enabled" : "Horoscope disabled");
   });
 
   el("zodiacSign").addEventListener("change", (e) => {
     settings.zodiacSign = e.target.value;
     SaveContent("zodiacSign", settings.zodiacSign);
-    ShowSnackbar("Sign set to " + settings.zodiacSign);
+    if (dateKey) RenderHoroscope(dateKey);
   });
 
   el("zipCode").addEventListener("change", (e) => {
@@ -653,19 +847,12 @@ function BindSettings() {
     if (CheckZip(value)) {
       settings.zipCode = value;
       SaveContent("zipCode", value);
+      RenderRailWeather();
       ShowSnackbar("ZIP code updated");
     } else {
       ShowSnackbar("\u201c" + value + "\u201d is not a valid ZIP code");
       e.target.value = settings.zipCode;
     }
-  });
-
-  document.querySelectorAll('input[name="theme"]').forEach((radio) => {
-    radio.addEventListener("change", (e) => {
-      settings.theme = e.target.value;
-      SaveContent("theme", settings.theme);
-      ApplyTheme(settings.theme);
-    });
   });
 
   // Hover slides the panel up; the star button pins it open.
@@ -691,10 +878,10 @@ function Clicker() {
 
 function ShowSnackbar(msg) {
   const bar = document.createElement("div");
-  bar.className = "snackbar show";
+  bar.className = "snackbar";
   bar.textContent = msg;
   el("snackbar-container").append(bar);
-  setTimeout(() => bar.remove(), 3000);
+  setTimeout(() => bar.remove(), 3100);
 }
 
 /// ---------------------------------------------------------------------------
@@ -711,11 +898,11 @@ function BindEvents() {
   });
   el("optionsBtn").addEventListener("click", ToggleSettingsPinned);
 
-  document.querySelectorAll(".tablinks").forEach((b) => {
-    b.addEventListener("click", () => SelectTab(b.dataset.tab));
-  });
-  el("modalClose").addEventListener("click", CloseModal);
+  el("drawerClose").addEventListener("click", CloseDay);
   el("taskForm").addEventListener("submit", AddTask);
+  el("railTaskForm").addEventListener("submit", AddRailTask);
+  el("railCarried").addEventListener("click", () => OpenToday("tasks"));
+  el("railJournalBtn").addEventListener("click", () => OpenToday("journal"));
 
   el("saveJournalBtn").addEventListener("click", async () => {
     await SaveJournal();
@@ -723,21 +910,16 @@ function BindEvents() {
   });
   el("deleteDailyJournal").addEventListener("click", DeleteJournal);
 
-  // Clicking the dimmed area around the dialog closes it.
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) CloseModal();
-  });
-
   // Double-click a day (or its number) to open it.
   calendarBody.addEventListener("dblclick", (e) => {
     const cell = e.target.closest("td[id]");
-    if (cell) OpenModal(cell);
+    if (cell) OpenDay(cell);
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && IsModalOpen()) {
-      CloseModal();
-    } else if (!IsModalOpen() && !e.target.closest("input, select, textarea")) {
+    if (e.key === "Escape" && IsDayOpen()) {
+      CloseDay();
+    } else if (!e.target.closest("input, select, textarea, .ql-editor")) {
       if (e.key === "ArrowLeft") Previous();
       if (e.key === "ArrowRight") Next();
     }
@@ -745,20 +927,22 @@ function BindEvents() {
 
   window.addEventListener("focus", CheckForNewDay);
   setInterval(CheckForNewDay, 60 * 1000);
+  setInterval(RenderRailWeather, 60 * 60 * 1000);
 }
 
 /// ---------------------------------------------------------------------------
 /// Start up
 /// ---------------------------------------------------------------------------
 async function Init() {
-  displayYearContainer.textContent = displayYear;
-  window.fitText(displayYearContainer, 0.27);
+  SetTimeTint();
   JournalInit();
   BindEvents();
   BindEventControls();
   BindSettings();
-  DisplayYear(displayYear);
-  await Promise.all([LoadGlobalSettings(), LoadEvents()]);
+  UpdateYear();
+  await LoadEvents();
+  await LoadGlobalSettings();
+  HighlightDates();
 }
 
 Init();
