@@ -514,7 +514,7 @@ function MoonPhase(p) {
 }
 
 function WeatherEnabled() {
-  return settings.weather && features.weather && window.playcal;
+  return settings.weather && features.weather && window.almanac;
 }
 
 function MoonImage(phase) {
@@ -532,7 +532,7 @@ async function RenderWeather(key) {
   container.innerHTML = "";
   if (!WeatherEnabled()) return;
   container.textContent = "Loading weather\u2026";
-  const result = await window.playcal.weather(settings.zipCode, key);
+  const result = await window.almanac.weather(settings.zipCode, key);
   if (key !== dateKey) return;
   container.innerHTML = "";
   if (!result || result.error) {
@@ -569,7 +569,7 @@ async function RenderHoroscope(key) {
   const isToday = key === TodayKey();
   if ((!saved || saved.sign !== settings.zodiacSign) && isToday && features.horoscope) {
     container.textContent = "Consulting the stars\u2026";
-    const result = await window.playcal.horoscope(settings.zodiacSign);
+    const result = await window.almanac.horoscope(settings.zodiacSign);
     if (key !== dateKey) return;
     if (result && !result.error) {
       saved = { sign: settings.zodiacSign, data: result.data };
@@ -699,7 +699,7 @@ async function RenderRailWeather() {
     box.hidden = true;
     return;
   }
-  const result = await window.playcal.weather(settings.zipCode, TodayKey());
+  const result = await window.almanac.weather(settings.zipCode, TodayKey());
   if (!result || result.error) {
     box.hidden = true;
     return;
@@ -764,8 +764,8 @@ function ApplyRail(show) {
 
 /// LoadGlobalSettings() : reads saved settings and syncs the settings panel
 async function LoadGlobalSettings() {
-  if (window.playcal) {
-    Object.assign(features, await window.playcal.features());
+  if (window.almanac) {
+    Object.assign(features, await window.almanac.features());
   }
 
   const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign"];
@@ -877,11 +877,11 @@ function IsTextTarget(node) {
 }
 
 function RequestKeyboard(wanted) {
-  if (window.playcal && window.playcal.setInteractive) window.playcal.setInteractive(wanted);
+  if (window.almanac && window.almanac.setInteractive) window.almanac.setInteractive(wanted);
 }
 
 function BindWallpaperMode() {
-  if (!window.playcal || !window.playcal.onMode) return;
+  if (!window.almanac || !window.almanac.onMode) return;
   document.addEventListener("focusin", (e) => {
     if (IsTextTarget(e.target)) RequestKeyboard(true);
   });
@@ -891,7 +891,7 @@ function BindWallpaperMode() {
       if (!stillTyping && !IsDayOpen() && !settingsPanel.classList.contains("pinned")) RequestKeyboard(false);
     }, 0);
   });
-  window.playcal.onMode((mode) => {
+  window.almanac.onMode((mode) => {
     document.body.dataset.mode = mode;
   });
 }

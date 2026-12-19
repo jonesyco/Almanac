@@ -1,6 +1,6 @@
 {
-  "name": "playcal",
-  "productName": "PlayCal",
+  "name": "almanac",
+  "productName": "Almanac",
   "description": "Full-year desktop calendar with tasks and a daily journal",
   "main": "./main.js",
   "version": "1.0.0",

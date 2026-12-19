@@ -1,10 +1,28 @@
-// PlayCal - Electron main process
+// Almanac - Electron main process
 const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, nativeImage, powerMonitor } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
 const isWindows = process.platform === 'win32'
 const { Wallpaper } = isWindows ? require('./wallpaper') : {}
+
+// The app used to be called PlayCal. Move its data folder (tasks, journal,
+// events, config.json) to the new name once; if that fails, keep using it.
+function migrateOldDataFolder () {
+  const current = app.getPath('userData')
+  if (current !== path.join(app.getPath('appData'), 'Almanac')) return // custom path (tests)
+  const old = path.join(app.getPath('appData'), 'PlayCal')
+  // Done already, or never used? ("Local State" exists once Chromium has run.)
+  if (!fs.existsSync(old) || fs.existsSync(path.join(current, 'Local State'))) return
+  try {
+    if (fs.existsSync(current)) fs.rmSync(current, { recursive: true }) // empty shell from this launch
+    fs.renameSync(old, current)
+  } catch (err) {
+    console.error('Could not move ' + old + ', still using it: ' + err.message)
+    app.setPath('userData', old)
+  }
+}
+migrateOldDataFolder()
 
 // One copy only: starting it again (or from the login item) opens edit mode.
 if (!app.requestSingleInstanceLock()) {
@@ -39,7 +57,7 @@ const config = loadConfig()
 const prefsFile = path.join(app.getPath('userData'), 'prefs.json')
 const prefs = Object.assign({ wallpaper: isWindows, displayId: null }, readJson(prefsFile))
 // Automated tests run the page in an ordinary window.
-if (process.env.PLAYCAL_NO_WALLPAPER) prefs.wallpaper = false
+if (process.env.ALMANAC_NO_WALLPAPER) prefs.wallpaper = false
 
 function readJson (file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return {} }
@@ -56,19 +74,19 @@ const weatherCache = new Map()
 
 function pad (n) { return String(n).padStart(2, '0') }
 
-// PlayCal date keys look like "2024-3-5"; the weather API wants "2024-03-05".
+// Almanac date keys look like "2024-3-5"; the weather API wants "2024-03-05".
 function isoDate (dateKey) {
   const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(dateKey))
   if (!m) throw new Error('Bad date: ' + dateKey)
   return m[1] + '-' + pad(m[2]) + '-' + pad(m[3])
 }
 
-ipcMain.handle('playcal:features', () => ({
+ipcMain.handle('almanac:features', () => ({
   weather: Boolean(config.visualCrossingKey),
   horoscope: Boolean(config.rapidApiKey)
 }))
 
-ipcMain.handle('playcal:weather', async (_e, zip, dateKey) => {
+ipcMain.handle('almanac:weather', async (_e, zip, dateKey) => {
   if (!config.visualCrossingKey) return { error: 'No Visual Crossing key in config.json' }
   if (!/^\d{5}(-\d{4})?$/.test(String(zip))) return { error: 'Invalid ZIP code' }
   const date = isoDate(dateKey)
@@ -100,7 +118,7 @@ ipcMain.handle('playcal:weather', async (_e, zip, dateKey) => {
   }
 })
 
-ipcMain.handle('playcal:horoscope', async (_e, sign) => {
+ipcMain.handle('almanac:horoscope', async (_e, sign) => {
   if (!config.rapidApiKey) return { error: 'No RapidAPI key in config.json' }
   const host = 'best-daily-astrology-and-horoscope-api.p.rapidapi.com'
   const url = 'https://' + host + '/api/Detailed-Horoscope/?zodiacSign=' + encodeURIComponent(sign)
@@ -159,7 +177,7 @@ function createWindow () {
     autoHideMenuBar: true,
     backgroundColor: '#0b1020',
     icon: path.join(__dirname, 'web', 'images', 'android-chrome-512x512.png'),
-    title: 'PlayCal',
+    title: 'Almanac',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -267,7 +285,7 @@ function enterEditMode () {
   win.focus()
   // Not topmost for good: only long enough to win focus.
   setTimeout(() => { if (win) win.setAlwaysOnTop(false) }, 300)
-  win.webContents.send('playcal:mode', 'edit')
+  win.webContents.send('almanac:mode', 'edit')
 }
 
 function leaveEditMode () {
@@ -281,11 +299,11 @@ function leaveEditMode () {
     console.error('Could not return to the desktop:', err.message)
   }
   win.setFocusable(false)
-  win.webContents.send('playcal:mode', 'wallpaper')
+  win.webContents.send('almanac:mode', 'wallpaper')
 }
 
 // The page says when it needs the keyboard (a day is open, a box has focus).
-ipcMain.on('playcal:interactive', (_e, wanted) => {
+ipcMain.on('almanac:interactive', (_e, wanted) => {
   if (wanted) enterEditMode()
   else {
     clearTimeout(leaveTimer)
@@ -366,7 +384,7 @@ function buildTrayMenu () {
     { label: 'Reload', click: () => win && win.webContents.reload() },
     { label: 'Developer tools', click: () => { if (win) { enterEditMode(); win.webContents.openDevTools({ mode: 'detach' }) } } },
     { type: 'separator' },
-    { label: 'Quit PlayCal', click: () => { quitting = true; app.quit() } }
+    { label: 'Quit Almanac', click: () => { quitting = true; app.quit() } }
   ])
   tray.setContextMenu(menu)
 }
@@ -374,7 +392,7 @@ function buildTrayMenu () {
 function createTray () {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'web', 'images', 'favicon-32x32.png')).resize({ width: 16, height: 16 })
   tray = new Tray(icon)
-  tray.setToolTip('PlayCal')
+  tray.setToolTip('Almanac')
   tray.on('double-click', enterEditMode)
   tray.on('click', enterEditMode)
   buildTrayMenu()

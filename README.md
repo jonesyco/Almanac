@@ -1,8 +1,8 @@
-# PlayCal
+# Almanac
 
 A full-year calendar that lives on your desktop as an interactive wallpaper.
 
-PlayCal lays out the whole year on one screen, one row per month with days lined up by weekday. It was built for a 49" 5120×1440 ultrawide but works on any wide display. It sits behind your desktop icons like a normal wallpaper, but you can still click it, open a day, tick off tasks, write in a journal and plan events.
+Almanac lays out the whole year on one screen, one row per month with days lined up by weekday. It was built for a 49" 5120×1440 ultrawide but works on any wide display. It sits behind your desktop icons like a normal wallpaper, but you can still click it, open a day, tick off tasks, write in a journal and plan events.
 
 ## Features
 
@@ -38,13 +38,13 @@ PlayCal lays out the whole year on one screen, one row per month with days lined
 ## Getting started
 
 ```bash
-git clone <repo-url> PlayCal
-cd PlayCal
+git clone <repo-url> Almanac
+cd Almanac
 npm install
 npm start
 ```
 
-On Windows, PlayCal starts in wallpaper mode on your primary monitor and adds an icon to the system tray.
+On Windows, Almanac starts in wallpaper mode on your primary monitor and adds an icon to the system tray.
 
 ### Weather and horoscope (optional)
 
@@ -60,9 +60,9 @@ Both features call outside services and need your own API keys:
    ```
    - Weather and moon phase: a free key from [Visual Crossing](https://www.visualcrossing.com/weather-api).
    - Horoscope: a [RapidAPI](https://rapidapi.com/) key subscribed to the *Best Daily Astrology and Horoscope API*.
-3. Restart PlayCal.
+3. Restart Almanac.
 
-PlayCal reads `config.json` from `%APPDATA%\PlayCal\` first, then from the project folder. `config.json` is git-ignored. The keys are only used by the Electron main process and are never exposed to the page. Without keys, the weather and horoscope options are simply turned off.
+Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then from the project folder. `config.json` is git-ignored. The keys are only used by the Electron main process and are never exposed to the page. Without keys, the weather and horoscope options are simply turned off.
 
 ## Using it
 
@@ -81,24 +81,24 @@ PlayCal reads `config.json` from `%APPDATA%\PlayCal\` first, then from the proje
 
 In wallpaper mode the calendar sits behind your desktop icons, so you'll see it when you minimize your windows (Win+D). Mouse moves, clicks, drags and scrolling over the desktop are passed through to the calendar.
 
-Windows doesn't send keystrokes to the desktop, so when you need to type (you open a day, click a text box, or pin the settings), PlayCal switches to **edit mode**: the calendar comes to the front with keyboard focus. Press **Esc**, close the day panel, or click another app, and it goes back behind your icons.
+Windows doesn't send keystrokes to the desktop, so when you need to type (you open a day, click a text box, or pin the settings), Almanac switches to **edit mode**: the calendar comes to the front with keyboard focus. Press **Esc**, close the day panel, or click another app, and it goes back behind your icons.
 
 Tip: Explorer also receives your clicks, so double-clicking where a desktop icon sits will open that icon too. Hiding desktop icons (right-click the desktop → **View** → **Show desktop icons**) gives the calendar the whole desktop.
 
 ### Tray menu
 
-Right-click the PlayCal tray icon for:
+Right-click the Almanac tray icon for:
 
 - **Edit calendar:** bring it to the front.
 - **Wallpaper mode:** switch between wallpaper and a normal window.
 - **Display:** choose which monitor it covers.
 - **Start with Windows**
 - **Reload** and **Developer tools**
-- **Quit PlayCal**
+- **Quit Almanac**
 
 ## Where your data lives
 
-Tasks, journal entries, events and settings are stored locally in the app's IndexedDB, under `%APPDATA%\PlayCal\`. Window preferences (wallpaper mode, display) are in `%APPDATA%\PlayCal\prefs.json`. Nothing is sent anywhere except the weather and horoscope requests described above.
+Tasks, journal entries, events and settings are stored locally in the app's IndexedDB, under `%APPDATA%\Almanac\`. Window preferences (wallpaper mode, display) are in `%APPDATA%\Almanac\prefs.json`. Nothing is sent anywhere except the weather and horoscope requests described above.
 
 ## Project layout
 
@@ -120,21 +120,21 @@ web/
 [`wallpaper.js`](wallpaper.js) uses [koffi](https://koffi.dev/) to call the Windows API directly:
 
 1. It sends Explorer's `Progman` window message `0x052C`, which splits the desktop into an icon layer and a wallpaper layer.
-2. It places the PlayCal window between the two. On Windows 11 24H2 and later this is inside `Progman`, below `SHELLDLL_DefView`; on older builds it is the wallpaper `WorkerW` window.
+2. It places the Almanac window between the two. On Windows 11 24H2 and later this is inside `Progman`, below `SHELLDLL_DefView`; on older builds it is the wallpaper `WorkerW` window.
 3. A low-level mouse hook watches the pointer. When the desktop itself is under the pointer (not another app), the event is replayed into the page with `webContents.sendInputEvent`. No events are swallowed, so Explorer keeps working normally.
 
-PlayCal re-attaches itself after display changes, after waking from sleep, and if Explorer restarts.
+Almanac re-attaches itself after display changes, after waking from sleep, and if Explorer restarts.
 
 ## Development
 
 Run it as an ordinary window instead of a wallpaper (handy with DevTools open):
 
 ```powershell
-$env:PLAYCAL_NO_WALLPAPER = 1; npm start
+$env:ALMANAC_NO_WALLPAPER = 1; npm start
 ```
 
 ```bash
-PLAYCAL_NO_WALLPAPER=1 npm start
+ALMANAC_NO_WALLPAPER=1 npm start
 ```
 
 The page uses a strict Content Security Policy (no inline scripts, no remote resources), so new code must live in `web/scripts/` and be attached with `addEventListener`.
