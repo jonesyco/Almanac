@@ -11,5 +11,8 @@
   "devDependencies": {
     "electron": "^45.8.2"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "koffi": "^2.16.4"
+  }
 }

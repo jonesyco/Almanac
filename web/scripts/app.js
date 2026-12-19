@@ -269,6 +269,7 @@ async function OpenDay(cell, options = {}) {
 
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
+  RequestKeyboard(true);
   Clicker();
 
   const target = { events: "eventsSection", tasks: "tasksSection", journal: "journalSection" }[options.focus];
@@ -286,6 +287,7 @@ async function CloseDay() {
   if (!IsDayOpen()) return;
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
+  RequestKeyboard(false);
   document.querySelectorAll(".activeDate").forEach((c) => c.classList.remove("activeDate"));
   if (journalDirty) await SaveJournal();
   dateKey = "";
@@ -859,8 +861,39 @@ function BindSettings() {
 
 function ToggleSettingsPinned() {
   const pinned = settingsPanel.classList.toggle("pinned");
+  RequestKeyboard(pinned || IsDayOpen());
   el("optionsBtn").textContent = pinned ? "\u2605" : "\u2606";
   Clicker();
+}
+
+/// ---------------------------------------------------------------------------
+/// Wallpaper mode: the window sits behind the desktop icons and only gets
+/// mouse input. Typing needs "edit mode", where the window comes to the front.
+/// The page asks for it while a day is open, settings are pinned, or a text box
+/// has focus, and gives it back when none of those is true.
+/// ---------------------------------------------------------------------------
+function IsTextTarget(node) {
+  return Boolean(node && node.closest && node.closest("input, select, textarea, .ql-editor"));
+}
+
+function RequestKeyboard(wanted) {
+  if (window.playcal && window.playcal.setInteractive) window.playcal.setInteractive(wanted);
+}
+
+function BindWallpaperMode() {
+  if (!window.playcal || !window.playcal.onMode) return;
+  document.addEventListener("focusin", (e) => {
+    if (IsTextTarget(e.target)) RequestKeyboard(true);
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      const stillTyping = IsTextTarget(document.activeElement);
+      if (!stillTyping && !IsDayOpen() && !settingsPanel.classList.contains("pinned")) RequestKeyboard(false);
+    }, 0);
+  });
+  window.playcal.onMode((mode) => {
+    document.body.dataset.mode = mode;
+  });
 }
 
 /// ---------------------------------------------------------------------------
@@ -916,6 +949,10 @@ function BindEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && IsDayOpen()) {
       CloseDay();
+    } else if (e.key === "Escape") {
+      if (document.activeElement) document.activeElement.blur();
+      settingsPanel.classList.remove("pinned");
+      RequestKeyboard(false);
     } else if (!e.target.closest("input, select, textarea, .ql-editor")) {
       if (e.key === "ArrowLeft") Previous();
       if (e.key === "ArrowRight") Next();
@@ -936,6 +973,7 @@ async function Init() {
   BindEvents();
   BindEventControls();
   BindSettings();
+  BindWallpaperMode();
   UpdateYear();
   await LoadEvents();
   await LoadGlobalSettings();

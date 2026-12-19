@@ -1,7 +1,16 @@
 // PlayCal - Electron main process
-const { app, BrowserWindow, ipcMain, screen, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, nativeImage, powerMonitor } = require('electron')
 const path = require('path')
 const fs = require('fs')
+
+const isWindows = process.platform === 'win32'
+const { Wallpaper } = isWindows ? require('./wallpaper') : {}
+
+// One copy only: starting it again (or from the login item) opens edit mode.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+  return
+}
 
 // ---------------------------------------------------------------------------
 // Config (API keys). Looked up in the user's app-data folder first, then next
@@ -23,6 +32,22 @@ function loadConfig () {
 }
 
 const config = loadConfig()
+
+// ---------------------------------------------------------------------------
+// Window preferences (wallpaper on/off, which display), kept in userData.
+// ---------------------------------------------------------------------------
+const prefsFile = path.join(app.getPath('userData'), 'prefs.json')
+const prefs = Object.assign({ wallpaper: isWindows, displayId: null }, readJson(prefsFile))
+// Automated tests run the page in an ordinary window.
+if (process.env.PLAYCAL_NO_WALLPAPER) prefs.wallpaper = false
+
+function readJson (file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return {} }
+}
+function savePrefs () {
+  fs.mkdirSync(path.dirname(prefsFile), { recursive: true })
+  fs.writeFileSync(prefsFile, JSON.stringify(prefs, null, 2))
+}
 
 // ---------------------------------------------------------------------------
 // API calls happen here so keys never reach the page.
@@ -93,27 +118,56 @@ ipcMain.handle('playcal:horoscope', async (_e, sign) => {
 })
 
 // ---------------------------------------------------------------------------
-// Window
+// Window, wallpaper mode and edit mode
+//
+// Wallpaper mode: a borderless window placed behind the desktop icons; mouse
+// input is forwarded to it (see wallpaper.js). When the page needs the
+// keyboard (a day is open, a text box is clicked) it asks for "edit mode": the
+// window is lifted out of the desktop and focused, and goes back afterwards.
+// Window mode: an ordinary maximized window.
 // ---------------------------------------------------------------------------
+let win = null
+let wallpaper = null
+let editMode = false
+let quitting = false
+let tray = null
+let healthTimer = null
+let leaveTimer = null
+
+function targetDisplay () {
+  const all = screen.getAllDisplays()
+  return all.find((d) => d.id === prefs.displayId) || screen.getPrimaryDisplay()
+}
+
+function useWallpaper () {
+  return isWindows && prefs.wallpaper
+}
+
 function createWindow () {
-  const { workArea } = screen.getPrimaryDisplay()
-  const win = new BrowserWindow({
+  const display = targetDisplay()
+  const { workArea } = display
+  const wallpaperMode = useWallpaper()
+
+  win = new BrowserWindow({
     x: workArea.x,
     y: workArea.y,
     width: workArea.width,
     height: workArea.height,
+    frame: !wallpaperMode,
+    skipTaskbar: wallpaperMode,
+    show: false,
     autoHideMenuBar: true,
-    backgroundColor: '#20C498',
+    backgroundColor: '#0b1020',
     icon: path.join(__dirname, 'web', 'images', 'android-chrome-512x512.png'),
     title: 'PlayCal',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       sandbox: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      backgroundThrottling: false
     }
   })
-  win.maximize()
 
   // Links clicked inside journal entries open in the real browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -127,17 +181,228 @@ function createWindow () {
     }
   })
 
+  win.once('ready-to-show', () => {
+    if (wallpaperMode) {
+      startWallpaper()
+    } else {
+      win.show()
+      win.maximize()
+    }
+  })
+
+  // In edit mode, clicking another app puts the calendar back on the desktop.
+  win.on('blur', () => {
+    if (editMode) setTimeout(() => { if (editMode && win && !win.isFocused()) leaveEditMode() }, 150)
+  })
+
+  win.on('closed', () => {
+    if (wallpaper) wallpaper.dispose()
+    wallpaper = null
+    win = null
+    editMode = false
+    // Explorer restarting destroys windows parented to the desktop: come back.
+    if (!quitting && useWallpaper()) setTimeout(createWindow, 2000)
+  })
+
   win.loadFile(path.join(__dirname, 'web', 'index.html'))
-  return win
 }
 
+function physicalWorkArea () {
+  const display = targetDisplay()
+  return { rect: screen.dipToScreenRect(null, display.workArea), scale: display.scaleFactor }
+}
+
+function startWallpaper () {
+  try {
+    wallpaper = new Wallpaper(win)
+    const { rect, scale } = physicalWorkArea()
+    wallpaper.setTarget(rect, scale)
+    wallpaper.attach()
+    win.showInactive()
+    win.setFocusable(false)
+    clearInterval(healthTimer)
+    healthTimer = setInterval(checkWallpaper, 5000)
+  } catch (err) {
+    console.error('Wallpaper mode failed, using a normal window:', err.message)
+    wallpaper = null
+    win.setSkipTaskbar(false)
+    win.show()
+  }
+}
+
+/// checkWallpaper() : re-attach if Explorer rebuilt the desktop
+function checkWallpaper () {
+  if (!wallpaper || editMode || !win) return
+  if (!wallpaper.isHealthy()) {
+    try {
+      wallpaper.attach()
+    } catch (err) {
+      console.error('Re-attach failed:', err.message)
+    }
+  }
+}
+
+function repositionWallpaper () {
+  if (!win) return
+  const { rect, scale } = physicalWorkArea()
+  if (wallpaper) wallpaper.setTarget(rect, scale)
+  else win.setBounds(targetDisplay().workArea)
+}
+
+function enterEditMode () {
+  clearTimeout(leaveTimer)
+  if (!win) return
+  if (!wallpaper) {
+    win.show()
+    win.focus()
+    return
+  }
+  if (editMode) return
+  editMode = true
+  win.setFocusable(true)
+  wallpaper.detach()
+  win.setAlwaysOnTop(true, 'floating')
+  win.show()
+  wallpaper.bringToFront()
+  win.focus()
+  // Not topmost for good: only long enough to win focus.
+  setTimeout(() => { if (win) win.setAlwaysOnTop(false) }, 300)
+  win.webContents.send('playcal:mode', 'edit')
+}
+
+function leaveEditMode () {
+  clearTimeout(leaveTimer)
+  if (!editMode || !win || !wallpaper) return
+  editMode = false
+  win.setAlwaysOnTop(false)
+  try {
+    wallpaper.attach()
+  } catch (err) {
+    console.error('Could not return to the desktop:', err.message)
+  }
+  win.setFocusable(false)
+  win.webContents.send('playcal:mode', 'wallpaper')
+}
+
+// The page says when it needs the keyboard (a day is open, a box has focus).
+ipcMain.on('playcal:interactive', (_e, wanted) => {
+  if (wanted) enterEditMode()
+  else {
+    clearTimeout(leaveTimer)
+    leaveTimer = setTimeout(leaveEditMode, 250)
+  }
+})
+
+function setWallpaperMode (on) {
+  prefs.wallpaper = on
+  savePrefs()
+  recreateWindow()
+}
+
+function setDisplay (id) {
+  prefs.displayId = id
+  savePrefs()
+  if (wallpaper && !editMode) repositionWallpaper()
+  else recreateWindow()
+  buildTrayMenu()
+}
+
+function recreateWindow () {
+  if (!win) return createWindow()
+  const old = win
+  old.removeAllListeners('closed')
+  if (wallpaper) wallpaper.dispose()
+  wallpaper = null
+  editMode = false
+  win = null
+  old.destroy()
+  createWindow()
+  buildTrayMenu()
+}
+
+// ---------------------------------------------------------------------------
+// Tray
+// ---------------------------------------------------------------------------
+function startWithWindows () {
+  return app.getLoginItemSettings(loginItemOptions()).openAtLogin
+}
+
+function loginItemOptions () {
+  // While developing, Electron itself is the executable and needs the app path.
+  return app.isPackaged ? {} : { path: process.execPath, args: [app.getAppPath()] }
+}
+
+function buildTrayMenu () {
+  if (!tray) return
+  const displays = screen.getAllDisplays()
+  const current = targetDisplay()
+  const menu = Menu.buildFromTemplate([
+    { label: 'Edit calendar', click: enterEditMode },
+    { type: 'separator' },
+    {
+      label: 'Wallpaper mode',
+      type: 'checkbox',
+      checked: useWallpaper(),
+      enabled: isWindows,
+      click: (item) => setWallpaperMode(item.checked)
+    },
+    {
+      label: 'Display',
+      submenu: displays.map((d, i) => ({
+        label: 'Display ' + (i + 1) + ' \u2013 ' + d.size.width + '\u00d7' + d.size.height +
+          (d.id === screen.getPrimaryDisplay().id ? ' (primary)' : ''),
+        type: 'radio',
+        checked: d.id === current.id,
+        click: () => setDisplay(d.id)
+      }))
+    },
+    {
+      label: 'Start with Windows',
+      type: 'checkbox',
+      checked: startWithWindows(),
+      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, ...loginItemOptions() })
+    },
+    { type: 'separator' },
+    { label: 'Reload', click: () => win && win.webContents.reload() },
+    { label: 'Developer tools', click: () => { if (win) { enterEditMode(); win.webContents.openDevTools({ mode: 'detach' }) } } },
+    { type: 'separator' },
+    { label: 'Quit PlayCal', click: () => { quitting = true; app.quit() } }
+  ])
+  tray.setContextMenu(menu)
+}
+
+function createTray () {
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'web', 'images', 'favicon-32x32.png')).resize({ width: 16, height: 16 })
+  tray = new Tray(icon)
+  tray.setToolTip('PlayCal')
+  tray.on('double-click', enterEditMode)
+  tray.on('click', enterEditMode)
+  buildTrayMenu()
+}
+
+// ---------------------------------------------------------------------------
 app.whenReady().then(() => {
   createWindow()
+  createTray()
+
+  screen.on('display-metrics-changed', repositionWallpaper)
+  screen.on('display-added', () => { repositionWallpaper(); buildTrayMenu() })
+  screen.on('display-removed', () => { repositionWallpaper(); buildTrayMenu() })
+  powerMonitor.on('resume', () => setTimeout(() => { repositionWallpaper(); checkWallpaper() }, 3000))
+
+  app.on('second-instance', enterEditMode)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
+app.on('before-quit', () => {
+  quitting = true
+  clearInterval(healthTimer)
+  if (wallpaper) wallpaper.dispose()
+})
+
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  // In wallpaper mode the window is recreated if Explorer destroys it.
+  if (quitting || !useWallpaper()) app.quit()
 })
