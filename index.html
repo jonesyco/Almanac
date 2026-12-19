@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+    <!--<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab&display=swap" rel="stylesheet">-->
+     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link href="./styles.css" rel="stylesheet">
+    <title>Hello World!</title>
+  </head>
+  <body>
+  <canvas id="backgroundCanvas"></canvas>
+
+  <!--         <div class="container nav" >
+            <div>
+            </div>
+        </div> -->
+  <div id="displayYear"></div>
+  <div id="appContainer" class="center">
+    <table id="calendar" class="center">
+      <thead>
+        <tr style="max-height:20px;overflow:hidden;">
+          <th class="dayOfWeek">
+            <a class="arrows" onclick="previous();">&#171;</a><span id="optionsBtn" class="optionsBtn" onclick="ShowOptionsPanel()">&star;</span><a class="arrows" onclick="next();">&#187;</a>
+          </th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+        </tr>
+      </thead>
+      <tbody id="calendar-body"></tbody>
+    </table>
+  </div>
+  <div id="dateModal" class="modal">
+    <div class="modal-content">
+      <div class="modalHeading  clearfix">
+        <a class="tablinks close"><span class="closer">&times;</span></a>
+        <div class="tab">
+          <button class="tablinks" onclick="DisplaySection(event, 'summary')" id="defaultOpen">today</button>
+          <button class="tablinks" onclick="DisplaySection(event, 'todoList')">To Do List</button>
+          <button class="tablinks" onclick="DisplaySection(event, 'journal')">journal</button>
+          <button class="tablinks" onclick="DisplaySection(event, 'events')">events</button>
+        </div>
+      </div>
+      <input type="hidden" name="saveDate" id="saveDate" />
+
+      <div id="summary" class="tabcontent">
+        <div class="container">
+          <section class="summary">
+            <h2 id="modalDate" class="modalDate"></h2>
+            <div class="leftCol" style="width:50%;float:left;">
+              <p class="summaryHeading">Events</p>
+              <ul id="eventSummary"></ul>
+            </div>
+            <div class="rightCol" style="width:45%;float:right;">
+              <p class="summaryHeading">Things</p>
+              <ul id="todoSummary"></ul>
+            </div>
+            <div class="flex-container" style="text-align:center; width:100%; position:relative; top:60%;">
+              <div class="weatherContainer"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="todoList" class="tabcontent">
+        <div class="container">
+          <section class="todoList">
+            <h2 class="dailytodos">Daily To-Do</h2>
+
+            <ul class="todo_list" id="todoEntry">
+            </ul>
+            <form>
+              <input type="text" placeholder="add item" class="todo_txt" />
+              <button class="btn_submit">ADD</button>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <div id="journal" class="tabcontent">
+        <div class="container">
+          <section class="journal">
+            <h2 class="dailyJournal"><span class="clearJournalEntry">&times;</span> Daily Journal</h2>
+            <form style="position:relative; top:85%;">
+              <input type="text" id="journalEntry" placeholder="start writing..." style="font-size:1.75em;" class="journal_txt" />
+              <p class="wordCount">word count: <span id="wordCount"></span></p>
+            </form>
+            <div id="journalValue"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="events" class="tabcontent">
+        <div class="container">
+          <section class="events">
+            <h2 class="noteableEvents">Noteable Events</h2>
+            <ul class="event_list" id="eventEntry">
+            </ul>
+            <form>
+              <input type="text" placeholder="event description" class="event_txt" />
+              <input type="text" placeholder="associated URL" class="event_txt" />
+              <button class="eventBtn_submit">ADD</button>
+            </form>
+          </section>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="consoleWindow">
+    <div id="bar">
+      <div>Console Log</div>
+      <div class="buttons">
+        <div id="maximize">🗖︎</div>
+        <div id="close">🗙︎</div>
+      </div>
+    </div>
+    <div id="content">
+      <div>
+        <ul id="htmlConsole" class="logList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="optionsWindow">
+    <div id="optionsBar">
+      <div>Settings</div>
+      <div class="buttons">
+        <div id="optionsClose">🗙︎</div>
+      </div>
+    </div>
+    <div id="content">
+      <ul style="list-style: none;">
+        <li><input type="checkbox" id="showConsole"> Display Console Log</li>
+        <li><input type="checkbox" id="weatherWidget"> Display Weather / Moonphase</li>
+        
+      </div>
+    </div>
+  </div>
+    <script src="./renderer.js"></script>
+    <script src='./trianglify.bundle.js'></script>
+    <script src="./app.js"></script>
+    <script src="./localforage.min.js"></script>
+    <script src="./todos.js"></script>
+    <script src="./journal.js"></script>
+    <script src="./window.js"></script>
+    <script src="./console.js"></script>
+    <script src="./fittext.js"></script>
+  </body>
+</html>
