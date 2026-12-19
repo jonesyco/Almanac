@@ -8,7 +8,7 @@
    6. Day panel (drawer)
    7. Settings panel, snackbar
    8. Journal editor (Quill) theming
-   9. Per-style extras
+   9. Per-style extras (Glass, Paper, Heatmap)
    Nothing animates continuously: only short transitions on interaction.
    ========================================================================== */
 
@@ -127,48 +127,6 @@ body[data-style="heatmap"] {
   background: #0d1117;
 }
 
-body[data-style="classic"],
-body[data-style="classic-dark"] {
-  --font: "Ubuntu", "Inter", sans-serif;
-  --font-display: "Zilla Slab", serif;
-  --text: #222;
-  --muted: #666;
-  --faint: #aaa;
-  --accent: #0aa5c2;
-  --danger: #c42b1c;
-  --header-bg: rgba(0, 0, 0, 0.3);
-  --header-text: #fff;
-  --month-text: #fff;
-  --cell-bg: rgba(255, 255, 255, 0.4);
-  --cell-weekend: rgba(0, 0, 0, 0.2);
-  --cell-border: rgba(0, 0, 0, 0.45);
-  --cell-hover: rgba(255, 255, 255, 0.55);
-  --cell-text: #111;
-  --past-opacity: 1;
-  --today-bg: rgb(0, 225, 255);
-  --today-ring: none;
-  --active-bg: gold;
-  --select-bg: rgba(255, 215, 0, 0.75);
-  --marker: rgba(255, 255, 255, 0.85);
-  --panel-bg: #fff;
-  --panel-blur: none;
-  --panel-border: #ddd;
-  --panel-shadow: 0 0 30px rgba(0, 0, 0, 0.35);
-  --card-bg: #f6f8f4;
-  --input-bg: #fff;
-  --input-border: #bbb;
-  --radius: 8px;
-  color-scheme: light;
-  background: #20c498;
-}
-body[data-style="classic-dark"] {
-  --cell-bg: rgba(255, 255, 255, 0.12);
-  --cell-weekend: rgba(0, 0, 0, 0.3);
-  --cell-text: #e8f5ee;
-  --cell-hover: rgba(255, 255, 255, 0.2);
-  background: #033527;
-}
-
 /* ---------- 2. Base & layout ---------- */
 html,
 body {
@@ -186,31 +144,6 @@ body {
 }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
-
-.bgSvg {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  display: none;
-}
-body[data-style="classic"] #gradient-light,
-body[data-style="classic-dark"] #gradient-dark { display: block; }
-
-#displayYear {
-  display: none;
-  position: fixed;
-  left: 0;
-  top: 0;
-  font-family: Arial, Helvetica, sans-serif;
-  font-weight: 900;
-  font-size: 37vw;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.2);
-  pointer-events: none;
-  white-space: nowrap;
-}
-body[data-style^="classic"] #displayYear { display: block; }
 
 #layout {
   position: fixed;
@@ -331,6 +264,7 @@ td.hasEvent > span::after {
 .eventBar.startsHere { border-top-left-radius: var(--bar-radius); border-bottom-left-radius: var(--bar-radius); }
 .eventBar.endsHere { border-top-right-radius: var(--bar-radius); border-bottom-right-radius: var(--bar-radius); }
 .eventBar:not(.startsHere) { padding-left: 0.9em; }
+.eventBar.recurring::before { content: "\21bb"; margin-right: 0.35em; opacity: 0.85; }
 .eventBar:hover { filter: brightness(1.12); }
 .eventMore {
   position: absolute;
@@ -454,8 +388,7 @@ td.hasEvent > span::after {
   cursor: pointer;
 }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; font-weight: 600; }
-body[data-style="paper"] .button.primary,
-body[data-style^="classic"] .button.primary { color: #fff; }
+body[data-style="paper"] .button.primary { color: #fff; }
 
 input[type="text"], input[type="date"], select {
   box-sizing: border-box;
@@ -559,7 +492,9 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 }
 .eventList li.empty { color: var(--muted); font-style: italic; }
 .eventDot { width: 0.8em; height: 0.8em; border-radius: 50%; flex: none; background: var(--c); }
-.eventTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eventInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.eventTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eventRepeat { color: var(--muted); font-size: 0.82em; }
 .eventRange { color: var(--muted); font-size: 0.88em; white-space: nowrap; }
 .eventList button {
   border: none;
@@ -579,6 +514,11 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
   border-top: 1px solid var(--panel-border);
 }
 .formTitle { font-weight: 600; }
+.repeatRow, .untilRow, .checkRow { display: flex; align-items: center; gap: 10px; }
+.repeatRow select { flex: 1; }
+.repeatOptions { display: flex; flex-direction: column; gap: 8px; padding-left: 4px; }
+.checkRow input { accent-color: var(--accent); }
+.hint { color: var(--muted); font-size: 0.85em; }
 .eventDates { display: flex; align-items: center; gap: 10px; }
 .eventDates input { flex: 1; }
 .swatches { display: flex; gap: 8px; }
@@ -768,34 +708,3 @@ body[data-style="heatmap"] td[data-level="4"] { background: #39d353; color: #0d1
 body[data-style="heatmap"] td.month { background: transparent; text-align: right; padding-right: 0.8em; font-weight: 500; }
 body[data-style="heatmap"] td.today { box-shadow: var(--today-ring); }
 body[data-style="heatmap"] .eventBar { font-size: 0; padding: 0; }
-
-/* Classic: the original look */
-body[data-style^="classic"] #calendar-body td { border-style: dotted; }
-body[data-style^="classic"] td.month { font-weight: 400; font-family: var(--font); }
-body[data-style^="classic"] td.hasEvent > span::after { display: none; }
-body[data-style^="classic"] td.hasEvent::after {
-  content: "";
-  position: absolute;
-  background: var(--marker);
-  top: -0.65em;
-  right: -1.3em;
-  width: 2.6em;
-  height: 1.3em;
-  border-radius: 0;
-  transform: rotate(45deg);
-}
-body[data-style^="classic"] .eventBar { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
-body[data-style^="classic"] .rail { background: rgba(255, 255, 255, 0.82); }
-body[data-style="classic-dark"] .rail,
-body[data-style="classic-dark"] .drawer,
-body[data-style="classic-dark"] #settingsPanel,
-body[data-style="classic-dark"] #handle > span { background: #10241d; }
-body[data-style="classic-dark"] {
-  --text: #e8f5ee;
-  --muted: #9cc3b2;
-  --card-bg: rgba(255, 255, 255, 0.05);
-  --panel-border: rgba(255, 255, 255, 0.12);
-  --input-bg: rgba(255, 255, 255, 0.06);
-  --input-border: rgba(255, 255, 255, 0.2);
-  color-scheme: dark;
-}

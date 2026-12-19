@@ -6,11 +6,10 @@
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DATE_KEY_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})-(tasks|journal|horoscope)$/;
 const LONG_DATE = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
-const STYLES = ["glass", "paper", "heatmap", "classic", "classic-dark"];
+const STYLES = ["glass", "paper", "heatmap"];
 
 const el = (id) => document.getElementById(id);
 
-const displayYearContainer = el("displayYear");
 const calendarBody = el("calendar-body");
 const drawer = el("drawer");
 const settingsPanel = el("settingsPanel");
@@ -107,7 +106,6 @@ async function CleanUpStorage() {
 /// Calendar
 /// ---------------------------------------------------------------------------
 function UpdateYear() {
-  displayYearContainer.textContent = displayYear;
   el("cornerYear").textContent = displayYear;
   DisplayYear(displayYear);
 }
@@ -188,8 +186,8 @@ async function HighlightDates() {
   } catch (err) {
     console.error(err);
   }
-  for (const ev of events) {
-    for (let d = DateFromIso(ev.start); IsoFromDate(d) <= ev.end; d.setDate(d.getDate() + 1)) {
+  for (const occ of OccurrencesBetween(displayYear + "-01-01", displayYear + "-12-31")) {
+    for (let d = DateFromIso(occ.start); IsoFromDate(d) <= occ.end; d.setDate(d.getDate() + 1)) {
       if (d.getFullYear() === displayYear) add(KeyFromDate(d), 1);
     }
   }
@@ -647,10 +645,7 @@ function RenderRailEvents() {
   const list = el("railEvents");
   list.innerHTML = "";
   const todayIso = IsoFromDate(today);
-  const upcoming = events
-    .filter((ev) => ev.end >= todayIso)
-    .sort(CompareEvents)
-    .slice(0, 8);
+  const upcoming = UpcomingOccurrences(8);
   if (!upcoming.length) {
     const li = document.createElement("li");
     li.className = "empty";
@@ -658,21 +653,22 @@ function RenderRailEvents() {
     list.appendChild(li);
     return;
   }
-  for (const ev of upcoming) {
+  for (const occ of upcoming) {
+    const { ev } = occ;
     const li = document.createElement("li");
     const dot = document.createElement("span");
     dot.className = "eventDot";
     dot.style.setProperty("--c", ev.color);
     const title = document.createElement("span");
     title.className = "evTitle";
-    title.textContent = ev.title;
+    title.textContent = (ev.repeat ? "\u21bb " : "") + ev.title;
     const when = document.createElement("span");
     when.className = "when";
-    when.textContent = WhenText(ev, todayIso);
-    li.title = ev.title + " (" + RangeText(ev) + ")";
+    when.textContent = WhenText(occ, todayIso);
+    li.title = ev.title + " (" + RangeText(occ) + ")" + (ev.repeat ? "\n" + RepeatText(ev) : "");
     li.append(dot, title, when);
     li.addEventListener("click", () => {
-      const start = ev.start < todayIso ? todayIso : ev.start;
+      const start = occ.start < todayIso ? todayIso : occ.start;
       const d = DateFromIso(start);
       if (d.getFullYear() !== displayYear) {
         displayYear = d.getFullYear();
@@ -684,6 +680,7 @@ function RenderRailEvents() {
   }
 }
 
+/// WhenText(occ, todayIso) : "today", "tomorrow", "Thursday", "now · to Dec 31", ...
 function WhenText(ev, todayIso) {
   if (ev.start === todayIso && ev.end === todayIso) return "today";
   if (ev.start <= todayIso) return ev.end === todayIso ? "ends today" : "now \u00b7 to " + ShortDate(ev.end);

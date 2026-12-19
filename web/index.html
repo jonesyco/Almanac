@@ -12,28 +12,6 @@
 </head>
 <body data-style="glass">
 
-<!-- Classic-style backgrounds (static) -->
-<svg id="gradient-light" class="bgSvg" preserveAspectRatio="none" viewBox="0 0 500 500" aria-hidden="true">
-  <defs>
-    <linearGradient x1="0%" y1="0%" y2="100%" id="gradLight">
-      <stop stop-color="#22C8F6" offset="0%"></stop>
-      <stop stop-color="#20C498" offset="65%"></stop>
-      <stop stop-color="#189932" offset="100%"></stop>
-    </linearGradient>
-  </defs>
-  <path fill="url(#gradLight)" d="M0 0h500v500H0z"></path>
-</svg>
-<svg id="gradient-dark" class="bgSvg" preserveAspectRatio="none" viewBox="0 0 500 500" aria-hidden="true">
-  <defs>
-    <linearGradient x1="0%" y1="0%" y2="100%" id="gradDark">
-      <stop stop-color="#033645" offset="0%"></stop>
-      <stop stop-color="#033527" offset="65%"></stop>
-      <stop stop-color="#022707" offset="100%"></stop>
-    </linearGradient>
-  </defs>
-  <path fill="url(#gradDark)" d="M0 0h500v500H0z"></path>
-</svg>
-<div id="displayYear" aria-hidden="true"></div>
 
 <div id="layout">
   <!-- Year calendar: one row per month -->
@@ -151,6 +129,20 @@
           <span>to</span>
           <input type="date" id="eventEnd" required>
         </div>
+        <div class="repeatRow">
+          <label for="eventRepeat">Repeat</label>
+          <select id="eventRepeat">
+            <option value="">Does not repeat</option>
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Every 2 weeks</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div id="repeatOptions" class="repeatOptions" hidden>
+          <label class="untilRow">Ends <input type="date" id="eventUntil"> <span class="hint">leave blank for never</span></label>
+          <label class="checkRow"><input type="checkbox" id="eventWeekendShift"> If it lands on a weekend, use the Friday before</label>
+        </div>
         <div class="swatches" id="eventColors"></div>
         <div class="formButtons">
           <button type="submit" class="button primary" id="eventSubmit">Add event</button>
@@ -240,8 +232,6 @@
       <label><input type="radio" name="style" value="glass"> Glass</label>
       <label><input type="radio" name="style" value="paper"> Paper</label>
       <label><input type="radio" name="style" value="heatmap"> Heatmap</label>
-      <label><input type="radio" name="style" value="classic"> Classic</label>
-      <label><input type="radio" name="style" value="classic-dark"> Classic dark</label>
     </div>
     <div class="settingsGroup">
       <label><input type="checkbox" id="showRail"> Today panel</label>

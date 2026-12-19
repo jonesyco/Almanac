@@ -1,12 +1,5 @@
 /* Bundled fonts (licenses in ../fonts) */
 @font-face {
-  font-family: "Ubuntu";
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url(../fonts/ubuntu-latin-300-normal.woff2) format("woff2");
-}
-@font-face {
   font-family: "Zilla Slab";
   font-style: normal;
   font-weight: 400;
