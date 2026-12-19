@@ -387,32 +387,11 @@ div.radioSelector > label {
   /* box-shadow: 0 0 20px #000; */
 }
 
-.yesterdaysTasks{
-  padding-left:0px;
-  overflow-y: auto;
-  list-style: none;
-}
 
-.yesterdaysTasks li{
-  height:30px;
-  /* margin-left:20px; */
-}
-.yesterdaysTasks :not(li.on){
-  --padding-left:31px;
-}
-.yesterdaysTasks li.on::before {
-  content: "\2713";
-  color: green;
-  display:inline;
-  padding-right:20px;
-  width: 16px;
-  height: 16px;
 
-  /* border-radius: 50%;
-  box-sizing: border-box;
-  color: #999;
-  text-decoration: line-through; */
-}
+
+
+
 
 .journal {
   box-sizing: border-box;
@@ -718,8 +697,8 @@ float:left;
 
 
 .taskList {
-  /* height: 55%; */
-  max-height: 55%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding-left: 0px;
   /* font-family: "Zilla Slab", serif; */
@@ -1139,8 +1118,7 @@ button.btn_del {
   margin: 0;
 }
 .journalPreview.empty,
-#summaryTasks li.empty,
-.yesterdaysTasks li.empty {
+#summaryTasks li.empty {
   color: #888;
   font-style: italic;
 }
@@ -1162,14 +1140,14 @@ button.btn_del {
   background: none;
 }
 .taskList li label,
-.yesterdaysTasks li label {
+.carriedOverList li label {
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
 }
 .taskList li.on label,
-.yesterdaysTasks li.on label {
+.carriedOverList li.on label {
   color: #999;
   text-decoration: line-through;
 }
@@ -1309,3 +1287,56 @@ td.selecting {
 #summaryEvents li.empty { color: #888; font-style: italic; }
 
 [hidden] { display: none !important; }
+
+/* ---- Carried-over tasks: docked at the bottom of the tasks pane, grows
+   upward, never more than a third of the pane ---- */
+.tasks .relContainer { height: 100%; }
+.carriedOver {
+  margin-top: auto;
+  flex: 0 1 auto;
+  max-height: 33%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px dotted #000;
+  padding-top: 6px;
+  font-size: 0.9em;
+}
+.carriedHeading {
+  font-family: "Zilla Slab", serif;
+  font-size: 1em;
+  margin: 0 0 4px;
+  color: #555;
+}
+.carriedCount {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #c42b1c;
+  color: #fff;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 0.85em;
+  text-align: center;
+}
+.carriedOverList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+.carriedOverList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+.carriedOverList .animatedCheckbox { width: 15px; height: 15px; }
+.carriedFrom {
+  color: #888;
+  font-size: 0.85em;
+  white-space: nowrap;
+  padding-right: 8px;
+}

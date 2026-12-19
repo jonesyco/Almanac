@@ -144,8 +144,10 @@
                     <input type="text" id="taskInput" class="newTask" placeholder="add a task..." autocomplete="off">
                     <button type="submit" class="button addTaskBtn">Add</button>
                 </form>
-                <h3 class="tabHeading" id="lbdHeading">Items from </h3>
-                <ul class="yesterdaysTasks" id="yesterdaysTasks"></ul>
+                <section id="carriedOver" class="carriedOver" hidden>
+                  <h3 class="carriedHeading">Carried over <span id="carriedOverCount" class="carriedCount"></span></h3>
+                  <ul class="carriedOverList" id="carriedOverList"></ul>
+                </section>
             </div>
           </div>
         </div>

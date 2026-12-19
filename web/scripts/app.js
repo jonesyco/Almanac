@@ -30,9 +30,7 @@ const features = { weather: false, horoscope: false };
 let today = new Date();
 let displayYear = today.getFullYear();
 let dateKey = "";          // date currently open in the modal, e.g. "2026-12-19"
-let prevDateKey = "";      // previous weekday of dateKey
 let tasks = [];
-let yesterdaysTasks = [];
 let quill = null;
 let journalDirty = false;
 let journalSaveTimer = null;
@@ -51,15 +49,6 @@ function DateFromKey(key) {
 
 function LongDate(key) {
   return DateFromKey(key).toLocaleDateString(undefined, LONG_DATE);
-}
-
-/// PreviousWeekdayKey(key) : the last Mon-Fri before key, across months/years
-function PreviousWeekdayKey(key) {
-  const d = DateFromKey(key);
-  do {
-    d.setDate(d.getDate() - 1);
-  } while (d.getDay() === 0 || d.getDay() === 6);
-  return KeyFromDate(d);
 }
 
 /// HtmlToText(html) : plain text of stored journal HTML (parsed inertly)
@@ -219,14 +208,12 @@ function HideObject(object) {
 function OpenModal(cell, options = {}) {
   if (IsModalOpen()) return;
   dateKey = cell.id;
-  prevDateKey = PreviousWeekdayKey(dateKey);
   cell.classList.add("activeDate");
 
   const heading = LongDate(dateKey);
   el("modalDate").textContent = heading;
   el("journalDate").textContent = heading;
   el("tasksDate").textContent = heading;
-  el("lbdHeading").textContent = "Items from " + LongDate(prevDateKey);
 
   PrepareEventsTab(options.range);
   SelectTab(options.tab || "summary");
@@ -244,7 +231,7 @@ async function CloseModal() {
   if (journalDirty) await SaveJournal();
   dateKey = "";
   el("taskList").innerHTML = "";
-  el("yesterdaysTasks").innerHTML = "";
+  el("carriedOverList").innerHTML = "";
   await CleanUpStorage();
   HighlightDates();
 }
@@ -270,7 +257,7 @@ function SelectTab(name) {
 function LoadPanels(key) {
   LoadJournal(key);
   LoadTasks(key);
-  LoadYesterdaysTasks(prevDateKey);
+  LoadCarriedOver(key);
   RenderHoroscope(key);
 }
 
@@ -285,11 +272,57 @@ async function LoadTasks(key) {
   RenderSummary();
 }
 
-async function LoadYesterdaysTasks(key) {
-  const value = await LoadContent(key + "-tasks");
-  if (key !== prevDateKey) return;
-  yesterdaysTasks = Array.isArray(value) ? value : [];
-  RenderTaskList(el("yesterdaysTasks"), yesterdaysTasks, key, false);
+/// LoadCarriedOver(key) : every unfinished task from days before key, oldest first.
+/// Ticking one off saves it back to the day it came from.
+async function LoadCarriedOver(key) {
+  const cutoff = DateFromKey(key);
+  const found = [];
+  for (const storeKey of await localforage.keys()) {
+    const m = DATE_KEY_RE.exec(storeKey);
+    if (!m || m[4] !== "tasks") continue;
+    const dayKey = m[1] + "-" + m[2] + "-" + m[3];
+    const day = DateFromKey(dayKey);
+    if (day >= cutoff) continue;
+    const list = await LoadContent(storeKey);
+    if (!Array.isArray(list)) continue;
+    for (const obj of list) {
+      if (!obj.done) found.push({ obj, list, dayKey, day });
+    }
+  }
+  if (key !== dateKey) return;
+  found.sort((a, b) => a.day - b.day);
+  RenderCarriedOver(found);
+}
+
+function RenderCarriedOver(items) {
+  const section = el("carriedOver");
+  const listEl = el("carriedOverList");
+  listEl.innerHTML = "";
+  section.hidden = items.length === 0;
+  el("carriedOverCount").textContent = items.length;
+  for (const { obj, list, dayKey, day } of items) {
+    const li = document.createElement("li");
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "animatedCheckbox";
+    checkbox.addEventListener("change", () => {
+      obj.done = checkbox.checked;
+      li.classList.toggle("on", obj.done);
+      SaveTasks(dayKey, list);
+      Clicker();
+      el("carriedOverCount").textContent = listEl.querySelectorAll("li:not(.on)").length;
+    });
+    const text = document.createElement("span");
+    text.textContent = obj.task;
+    const when = document.createElement("span");
+    when.className = "carriedFrom";
+    when.textContent = day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+      (day.getFullYear() !== today.getFullYear() ? ", " + day.getFullYear() : "");
+    label.append(checkbox, text);
+    li.append(label, when);
+    listEl.appendChild(li);
+  }
 }
 
 function SaveTasks(key, list) {
