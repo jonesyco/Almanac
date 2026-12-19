@@ -1,16 +1,15 @@
 {
-  "name": "dizzy-cow-shine-m0mm1",
-  "productName": "dizzy-cow-shine-m0mm1",
-  "description": "My Electron application description",
-  "keywords": [],
+  "name": "playcal",
+  "productName": "PlayCal",
+  "description": "Full-year desktop calendar with tasks and a daily journal",
   "main": "./main.js",
   "version": "1.0.0",
   "author": "jon",
   "scripts": {
     "start": "electron ."
   },
-  "dependencies": {},
   "devDependencies": {
-    "electron": "26.2.2"
-  }
+    "electron": "^45.8.2"
+  },
+  "private": true
 }

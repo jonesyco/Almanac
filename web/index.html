@@ -2,18 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self'; connect-src 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab&display=swap"> 
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/quill.snow.css">
-    <link rel="stylesheet" href="css/jquery-ui.min.css">
-    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/styles.css">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
-    <link rel="manifest" href="/site.webmanifest">
     <title>PlayCal</title>
   </head>
   <body>
@@ -50,7 +45,7 @@
       <thead>
         <tr style="max-height:20px;overflow:hidden;">
           <th class="dayOfWeek">
-            <a class="arrows previous" >&#171;</a><a href="#" id="optionsBtn" class="optionsBtn">&star;</a><a class="arrows next" >&#187;</a>
+            <a class="arrows previous" title="Previous year">&#171;</a><a id="optionsBtn" class="optionsBtn" title="Settings">&star;</a><a class="arrows next" title="Next year">&#187;</a>
           </th>
           <th class="dayOfWeek">Su</th>
           <th class="dayOfWeek">M</th>
@@ -94,16 +89,16 @@
       <tbody id="calendar-body"></tbody>
     </table>
   </div>
-  <div id="hoverDiv" class="hover-div"></div>
   <!-- Modal Window -->
   <div id="modal" class="modal invisible">
     <div class="modal-content">
       <div class="modal-heading  clearfix">
         <!-- Tabbed Navigation -->
         <div class="tab">
-          <button class="tablinks" onclick="DisplaySection(event, 'summary')" id="defaultOpen">summary</button>
-          <button class="tablinks" onclick="DisplaySection(event, 'tasks')">tasks</button>
-          <button class="tablinks" onclick="DisplaySection(event, 'journal')">journal</button> 
+          <button class="tablinks" data-tab="summary" id="defaultOpen">summary</button>
+          <button class="tablinks" data-tab="tasks">tasks</button>
+          <button class="tablinks" data-tab="journal">journal</button>
+          <button class="modalClose" id="modalClose" title="Close (Esc)">&times;</button>
         </div>
       </div>
       <input type="hidden" name="saveDate" id="saveDate">
@@ -115,16 +110,18 @@
             <div class="relContainer">
                 <h2 id="modalDate" class="tabHeading"></h2>
                 <div class="weatherContainer"></div>
-                <div class="row" style="margin-top:30px;">
-                  <div class="column" style="flex: 60%;">
-                    <!-- <h3>Hey</h3> -->
-                    <p id="horoscopeContainer" class="summaryJournal"></p>
+                <div class="row summaryRow">
+                  <div class="column summaryMainColumn">
+                    <section id="horoscopeSection" hidden>
+                      <h3 class="summaryHeading">Horoscope</h3>
+                      <div id="horoscopeContainer" class="horoscopeContainer"></div>
+                    </section>
+                    <h3 class="summaryHeading">Journal</h3>
+                    <p id="journalPreview" class="journalPreview"></p>
                   </div>
-                  <div class="column" style="background-color:#F2F7EC; flex: 40%; border: 1px dotted #222; border-radius:10px">
-                    <!-- <h3>Dude</h3> -->
-                    <div id="summaryTasksContainer" class="summaryTasksContainer">
-                      <ul id="summaryTasks" ></ul>
-                  </div>
+                  <div class="column summaryTasksColumn">
+                    <h3 class="summaryHeading">Tasks</h3>
+                    <ul id="summaryTasks"></ul>
                   </div>
                 </div>
 
@@ -137,11 +134,11 @@
         <div class="container">
           <div class="tasks">
             <div class="relContainer">
-                <h2 class="tabHeading"><span id="tasksDate"></span><span style="float:right;">Today</span> </h2>
+                <h2 class="tabHeading"><span id="tasksDate"></span><span class="tabHeadingRight">Tasks</span> </h2>
                 <ul class="taskList" id="taskList"></ul>
-                <form>
-                    <input type="text" id="taskInput" class="newTask">
-                    <button class="button addTaskBtn">Add</button>
+                <form id="taskForm">
+                    <input type="text" id="taskInput" class="newTask" placeholder="add a task..." autocomplete="off">
+                    <button type="submit" class="button addTaskBtn">Add</button>
                 </form>
                 <h3 class="tabHeading" id="lbdHeading">Items from </h3>
                 <ul class="yesterdaysTasks" id="yesterdaysTasks"></ul>
@@ -154,7 +151,7 @@
         <div class="container">
           <div class="journal">
             <div class="relContainer">
-               <h2 class="tabHeading"><span id="journalDate"></span><span style="float:right;">Daily Journal</span></h2>
+               <h2 class="tabHeading"><span id="journalDate"></span><span class="tabHeadingRight">Daily Journal</span></h2>
                 <!-- Journal Formatting -->
                <div id="toolbar" >
                     <span class="ql-formats">
@@ -196,8 +193,8 @@
                         
                     </span>
                </div>
-              <div class="journalSpace" class="journalSpace"></div>
-              <div class="journalBtnContainer" style="margin-bottom:auto;display:flex;justify-content: right;">
+              <div id="journalEditor" class="journalSpace"></div>
+              <div class="journalBtnContainer">
                   <button id="saveJournalBtn" class="button saveJournalBtn">Save</button>
                   <button id="deleteDailyJournal" class="button deleteDailyJournal">Delete</button>
               </div>
@@ -213,97 +210,41 @@
 <div id="snackbar-container"></div>
 
 <div id="settingsPanel">
-  <!-- Your settings here -->
-  
   <div id="handle"><span>options</span></div>
-  <ul class="consoleList" >
-    <li> Theme:  
-      <input type="radio" id="light" name="theme" value="light" checked>
-      <label for="light">light</label>
-      <input type="radio" id="dark" name="theme" value="dark">
-      <label for="dark">dark</label>
-      <input type="radio" id="none" name="theme" value="none">
-      <label for="none">none</label>
-    </li>
-    <li style="float:right">
-      <label for="zipCode" class="zipLabel">ZipCode</label>
-      <input type="text" id="zipCode" class="zipCode" placeholder="Enter Zip Code" size="12" maxlength="5" >
-  </li>
-    <li style="float:left; margin-top:30px;">
-      <label for="weather">Enable Weather/Moonphase</label>
-      <input type="checkbox" id="showWeather" class="showWeather" checked="checked">
-    </li>
-    <li style="float:right; margin-top:30px;">
-      <label for="sounds">Enable Sounds</label>
-      <input type="checkbox" id="enableSounds" class="enableSounds">
-    </li>
-
-    </ul>
+  <div class="settingsGrid">
+    <div class="settingsGroup">
+      <span class="settingsLabel">Theme</span>
+      <label><input type="radio" name="theme" value="light" checked> light</label>
+      <label><input type="radio" name="theme" value="dark"> dark</label>
+      <label><input type="radio" name="theme" value="none"> none</label>
+    </div>
+    <div class="settingsGroup">
+      <label for="zipCode" class="zipLabel">ZIP code</label>
+      <input type="text" id="zipCode" class="zipCode" placeholder="97202" size="12" maxlength="10">
+    </div>
+    <div class="settingsGroup">
+      <label><input type="checkbox" id="showWeather"> Weather / moon phase</label>
+      <label><input type="checkbox" id="enableSounds"> Sounds</label>
+    </div>
+    <div class="settingsGroup">
+      <label><input type="checkbox" id="enableHoroscope"> Horoscope</label>
+      <select id="zodiacSign" class="zodiacSign">
+        <option>Aries</option><option>Taurus</option><option>Gemini</option><option>Cancer</option>
+        <option>Leo</option><option>Virgo</option><option>Libra</option><option>Scorpio</option>
+        <option>Sagittarius</option><option>Capricorn</option><option>Aquarius</option><option>Pisces</option>
+      </select>
+    </div>
+  </div>
 </div>
   
 </div>
 
 <audio id="clickTone" src="sounds/tone.wav" preload="auto"></audio>
 
-<!-- <script src='scripts/trianglify.bundle.js'></script> -->
-<!-- <script src="scripts/modules/forage.js"></script>
-  <script src="scripts/jquery.js"></script>
-  <script src="scripts/jquery-ui.min.js"></script>
-  <script src="scripts/modules/index.js"></script>
-  <script src="scripts/modules/window.js"></script>
-  <script src="scripts/modules/fittext.js"></script>
-  <script src="scripts/quill.js"></script>
-  <script src="scripts/image-resize.min.js"></script> -->
-  <script src="scripts/localforage.min.js"></script>
-  <script src="scripts/jquery.js"></script>
-  <script src="scripts/jquery-ui.min.js"></script>
-  <script src="scripts/app.js"></script>
-  <!-- <script src="scripts/window.js"></script> -->
-  <script src="scripts/fittext.js"></script>
+<script src="scripts/localforage.min.js"></script>
   <script src="scripts/quill.js"></script>
   <script src="scripts/image-resize.min.js"></script>
-  <script>
-      //UpdateTitle();
-      //FIT YEAR TO CALENDAR WIDTH
-      window.fitText(document.getElementById("displayYear"), .27);
-  </script>
-  <script>
-    function addVersionToAllScripts() { 
-      const scripts = document.querySelectorAll('script'); 
-      const links = document.querySelectorAll('link');
-      const version = `?v=${Date.now()}`; 
-      scripts.forEach(script => {  
-        if (script.src) { 
-          script.src += version; 
-        } 
-    });
-    // links.forEach(link => { 
-    //   if (link.href) {  
-    //     link.href += version; 
-    //   }}
-    // ); 
-    } 
-    addVersionToAllScripts(); 
-  </script>
-  <!-- <script> 
-  const hoverDiv = document.getElementById('hoverDiv'); 
-  const cells = document.querySelectorAll('td'); 
-  cells.forEach(cell => { 
-    cell.addEventListener('mouseover', () => { 
-      const rect = cell.getBoundingClientRect(); 
-      hoverDiv.style.width = `${rect.width}px`; 
-      hoverDiv.style.height = `${rect.height}px`; 
-      hoverDiv.style.top = `${rect.top + window.scrollY}px`; 
-      hoverDiv.style.left = `${rect.left + window.scrollX}px`; 
-      hoverDiv.style.display = 'block'; 
-     }); 
-     cell.addEventListener('mouseout', () => { 
-      hoverDiv.style.display = 'none';  
-    }); 
-  }); 
-  hoverDiv.addEventListener('click', () => { 
-    alert('Div clicked!'); 
-    }); 
-    </script> -->
+  <script src="scripts/fittext.js"></script>
+  <script src="scripts/app.js"></script>
 </body>
 </html>

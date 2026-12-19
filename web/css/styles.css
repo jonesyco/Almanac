@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Ubuntu:wght@300&display=swap");
 
 html,
 body {
@@ -30,17 +29,13 @@ body {
 
 
 .arrows {
-  font-size: 30px;
+  font-size: clamp(24px, 2.6vh, 40px);
   color: #fff;
+  padding: 0 0.15em;
+  user-select: none;
 }
 
-#backgroundCanvas {
-  height: 100%;
-  width: 100%;
-  position: absolute;
-  z-index: -1;
-  overflow: hidden;
-}
+
 
 .closer {
   color: red;
@@ -51,45 +46,18 @@ body {
   color: green;
 }
 
-#optionsWindow {
-  position: fixed;
-  left: 450px;
-  top: 50px;
-  background-color: #222;
-  color: #fff;
-  border-radius: 10px;
-  overflow: hidden;
-  resize: both;
-  width: 5in;
-  height: 3in;
-  border: 1px solid #444;
-  box-shadow: 0 0 20px #000;
-  min-width: 2in;
-  min-height: 253px;
-  opacity: 0;
-}
 
-#optionsBar {
-  display: flex;
-  align-items: center;
-  padding: 0 5px;
-  height: 2.5rem;
-  background-color: #2e2e2e;
-  position: relative;
-  overflow: hidden;
-}
 
-.buttons #optionsMaximize:hover {
-  background-color: #3e3e3e;
-}
 
-.buttons #optionsClose:hover {
-  background-color: #c42b1c;
-}
+
+
+
+
 
 .optionsBtn {
   color: #fff;
-  font-size: 30px;
+  font-size: clamp(24px, 2.6vh, 40px);
+  user-select: none;
   text-decoration: none;
 }
 
@@ -110,37 +78,13 @@ body {
   }
 }
 
-#consoleWindow {
-  
-  position: fixed;
-  right: 50px;
-  top: 300px;
-  background-color: rgba(0, 0, 0, 0.4);
-  color: #fff;
-  border-radius: 10px;
-  overflow: hidden;
-  resize: both;
-  width: 5in;
-  height: 3in;
-  border: 1px solid #444;
-  /* box-shadow: 0 0 20px #000; */
-  min-width: 2in;
-  min-height: 253px;
-}
+
 
 .hidden {
   visibility: hidden;
 }
 
-#bar {
-  display: flex;
-  align-items: center;
-  padding: 0 5px;
-  height: 2.5rem;
-  background-color: rgba(0, 0, 0, 0.7);
-  position: relative;
-  overflow: hidden;
-}
+
 
 .journalBtnContainer {
   display: flex;
@@ -149,26 +93,13 @@ body {
   padding: 0 5px;
 }
 
-.buttons {
-  display: flex;
-  position: absolute;
-  height: 100%;
-  right: 0;
-}
 
-.buttons div {
-  padding: 7px 15px;
-  height: 100%;
-  transition: background 200ms;
-}
 
-.buttons #maximize:hover {
-  background-color: #3e3e3e;
-}
 
-.buttons #close:hover {
-  background-color: #c42b1c;
-}
+
+
+
+
 
 #content {
   padding: 7px;
@@ -210,25 +141,23 @@ td {
   width: 50px;
   height: 50px;
   color: black;
-  font-size: 11pt;
+  font-size: clamp(11pt, 1.9vh, 30px);
   font-weight: 400;
   font-style: normal;
   text-decoration: none;
   vertical-align: top;
   white-space: nowrap;
+  padding: 0.2em 0.3em;
 }
 
 td.hasEvent:after {
-  content: attr(data-ribbon);
+  content: "";
   position: absolute;
-  width: 36px;
-  height: 18px;
-  background: rgba(255, 255, 255, 0.5);
-  color: white;
-  top: -10px;
-  text-align: center;
-  line-height: 25px;
-  right: -18px;
+  width: 2.6em;
+  height: 1.3em;
+  background: rgba(255, 255, 255, 0.75);
+  top: -0.65em;
+  right: -1.3em;
   transform: rotate(45deg);
 }
 
@@ -253,11 +182,9 @@ td.holiday:after {
 }
 
 .weatherContainer {
-  position: absolute;
-  top: 30px;
-  font-size: 12px;
-  right: 0;
-  text-align:right;
+  font-size: 0.9em;
+  text-align: right;
+  min-height: 1em;
 }
 
 .lunarContainer {
@@ -298,8 +225,9 @@ td.holiday:after {
 
 th.dayOfWeek {
   color: #fff;
-  max-height: 30px !important;
-  height: 30px !important;
+  font-size: clamp(11pt, 1.6vh, 26px);
+  max-height: clamp(30px, 3.2vh, 48px) !important;
+  height: clamp(30px, 3.2vh, 48px) !important;
   overflow: hidden;
   background-color: rgba(0, 0, 0, 0.3);
 
@@ -320,8 +248,9 @@ th.dayOfWeek {
   background: rgba(255, 255, 255, 0.4);
   height: 55px;
 }
-.weekday:hover {
-  font-size: 1.5em;
+.weekday:hover span,
+.weekend:hover span {
+  font-weight: 700;
 }
 
 .today {
@@ -340,6 +269,7 @@ th.dayOfWeek {
 td.month {
   background-color: rgba(0, 0, 0, 0.3);
   color: #fff;
+  font-size: clamp(12pt, 2.2vh, 36px);
   font-weight: 400;
 
   vertical-align: middle;
@@ -363,6 +293,7 @@ td.month {
 
 /* The Modal (background) */
 .modal {
+  background-color: rgba(0, 0, 0, 0.25);
   opacity: 0; /* Hidden by default */
   position: fixed; /* Stay in place */
   z-index: -1; /* Sit on top */
@@ -373,11 +304,7 @@ td.month {
   overflow: auto; /* Enable scroll if needed */
   
 }
-.hover-div { position: absolute; 
-  background-color: rgba(0, 0, 0, 0.1); /* Semi-transparent background */ 
-  z-index: 4; /* Higher than default */ 
-  pointer-events: auto; /* Make it clickable */ 
-}
+
 
 div#modalDate {
   font-size: 1.4em;
@@ -400,10 +327,10 @@ div.radioSelector > label {
 
 /* MAIN MODAL */
 .modal-content {
+  font-size: clamp(14px, 1.25vh, 19px);
   background-color: transparent;
-  width: 30vw;
-  max-width: 30vw;
-  margin: 10% auto;
+  width: clamp(640px, 32vw, 1200px);
+  margin: 12vh auto 0;
   color: #000;
 }
 
@@ -452,8 +379,9 @@ div.radioSelector > label {
 }
 
 .tasks {
-  width: 30vw;
-  height: 50vh;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(460px, 60vh, 820px);
   padding: 30px 40px;
   background-color: #fff;
   /* box-shadow: 0 0 20px #000; */
@@ -461,7 +389,7 @@ div.radioSelector > label {
 
 .yesterdaysTasks{
   padding-left:0px;
-  overflow-y: scroll;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -487,8 +415,9 @@ div.radioSelector > label {
 }
 
 .journal {
-  width: 30vw;
-  height: 50vh;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(460px, 60vh, 820px);
   padding: 30px 40px;
   background-color: #fff;
   /* box-shadow: 0 0 20px #000; */
@@ -496,8 +425,9 @@ div.radioSelector > label {
 
 .summary {
   border: 1px solid #ccc;
-  width: 30vw;
-  height: 50vh;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(460px, 60vh, 820px);
   padding: 30px 40px;
   background-color: #fff;
   /* box-shadow: 0 0 20px #000; */
@@ -539,7 +469,7 @@ div.radioSelector > label {
 
 
 input[type="text"].newTask {
-  width: 60%;
+  flex: 1;
   padding: 0 0 0 6px;
   margin: 0 70px 0 0;
   height: 26px;
@@ -898,7 +828,7 @@ button.btn_del {
   position: absolute;
   top: 50%;
   right: 25px;
-  background: url(/images/remove.png) no-repeat 100% 100%;
+  background: url(../images/remove.png) no-repeat 100% 100%;
   background-size: contain;
 }
 
@@ -982,15 +912,17 @@ button.btn_del {
   transform: scale(.7);
   opacity: 0;
   z-index:-1;
+  pointer-events: none;
   /* visibility:hidden;
   display:none; */
 }
 
 /* Snackbar styles */
 #snackbar-container{
-	position :  fixed;
-    bottom : 0px;
-    left : 50%;
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  z-index: 10;
 }
 .snackbar {
   visibility: hidden;
@@ -1042,29 +974,66 @@ button.btn_del {
 }
 #settingsPanel {
   position: fixed;
-  bottom: -100px;
-  width: 40%;
-  margin:0 30%;
-  height: 100px;
-  background-color: rgba(0,0,0,0.4);
+  bottom: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, 90vw);
+  height: 120px;
+  background-color: rgba(0,0,0,0.55);
   color: white;
-  transition: bottom 0.5s;
+  transition: bottom 0.4s;
+  z-index: 3;
+  font-size: 15px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+#settingsPanel.open,
+#settingsPanel.pinned {
+  bottom: 0;
+}
+.settingsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  padding: 18px 28px;
+  align-items: center;
+}
+.settingsGroup {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.settingsLabel {
+  opacity: 0.8;
+}
+.zodiacSign {
+  background: rgba(255,255,255,0.3);
+  color: #fff;
+  border: 1px solid steelblue;
+  border-radius: 5px;
+  padding: 2px 4px;
+}
+.zodiacSign option {
+  color: #000;
+}
+#settingsPanel input:disabled + * , #settingsPanel label:has(input:disabled) {
+  opacity: 0.5;
 }
 #handle {
-background-color: transparent;
   position: absolute;
-  top: -20px;
-  width: 40%;
-  height:20px;
-  color:#fff;
+  top: -22px;
+  left: 0;
+  right: 0;
+  height: 22px;
+  color: #fff;
   text-align: center;
   cursor: pointer;
-  border-radius:20px;
 }
 
 #handle > span{
-  padding:4px 20px;
-  background-color:rgba(0,0,0,0.4);
+  display: inline-block;
+  padding:2px 20px;
+  background-color:rgba(0,0,0,0.55);
   border-top-left-radius:8px;
   border-top-right-radius:8px;
 }
@@ -1109,16 +1078,7 @@ background-color: transparent;
   height: 100vh;
   /* z-index:-2; */
 }
-#trianglify-overlay {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
-}
+
 #color-stop-1 {
   -webkit-animation: change-color-1 60s ease-in-out infinite alternate;
   animation: change-color-1 60s ease-in-out infinite alternate;
@@ -1250,4 +1210,110 @@ background-color: transparent;
   75% {
     stop-color: #480d3c;
   }
+}
+
+/* ---- Added: modal close, summary, tasks, journal ---- */
+.tab button.modalClose {
+  float: right;
+  border: none;
+  background: rgba(255, 255, 255, 0.85);
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+  font-size: 1.8em;
+  line-height: 1;
+  padding: 2px 18px 4px;
+  cursor: pointer;
+  color: #c42b1c;
+}
+.tab button.modalClose:hover {
+  background: #fff;
+}
+.tabHeadingRight {
+  float: right;
+}
+.summaryRow {
+  margin-top: 12px;
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+.summaryMainColumn {
+  flex: 60%;
+  overflow-y: auto;
+}
+.summaryTasksColumn {
+  flex: 40%;
+  background-color: #F2F7EC;
+  border: 1px dotted #222;
+  border-radius: 10px;
+  overflow-y: auto;
+}
+.summaryHeading {
+  font-size: 1.15em;
+  margin: 0 0 8px;
+}
+.horoscopeContainer p {
+  margin: 0 0 6px;
+}
+.horoscopeContainer {
+  margin-bottom: 18px;
+}
+.journalPreview {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.journalPreview.empty,
+#summaryTasks li.empty,
+.yesterdaysTasks li.empty {
+  color: #888;
+  font-style: italic;
+}
+#summaryTasks li.done {
+  color: #888;
+  text-decoration: line-through;
+}
+
+.weatherMoon {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+.weatherMoon .moonphase {
+  height: 40px;
+  padding: 0;
+  background: none;
+}
+.taskList li label,
+.yesterdaysTasks li label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.taskList li.on label,
+.yesterdaysTasks li.on label {
+  color: #999;
+  text-decoration: line-through;
+}
+.animatedCheckbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #34b93d;
+}
+#taskForm {
+  display: flex;
+  align-items: center;
+}
+.journal .relContainer {
+  min-height: 0;
+}
+.journalSpace {
+  min-height: 0;
+  overflow-y: auto;
+}
+.journalBtnContainer {
+  justify-content: flex-end;
+  padding-top: 8px;
 }
