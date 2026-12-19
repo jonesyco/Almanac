@@ -88,6 +88,7 @@
       </thead>
       <tbody id="calendar-body"></tbody>
     </table>
+    <div id="eventLayer"></div>
   </div>
   <!-- Modal Window -->
   <div id="modal" class="modal invisible">
@@ -98,6 +99,7 @@
           <button class="tablinks" data-tab="summary" id="defaultOpen">summary</button>
           <button class="tablinks" data-tab="tasks">tasks</button>
           <button class="tablinks" data-tab="journal">journal</button>
+          <button class="tablinks" data-tab="events">events</button>
           <button class="modalClose" id="modalClose" title="Close (Esc)">&times;</button>
         </div>
       </div>
@@ -112,6 +114,8 @@
                 <div class="weatherContainer"></div>
                 <div class="row summaryRow">
                   <div class="column summaryMainColumn">
+                    <h3 class="summaryHeading">Events</h3>
+                    <ul id="summaryEvents"></ul>
                     <section id="horoscopeSection" hidden>
                       <h3 class="summaryHeading">Horoscope</h3>
                       <div id="horoscopeContainer" class="horoscopeContainer"></div>
@@ -142,6 +146,34 @@
                 </form>
                 <h3 class="tabHeading" id="lbdHeading">Items from </h3>
                 <ul class="yesterdaysTasks" id="yesterdaysTasks"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Events Tab -->
+      <div id="events" class="tabcontent">
+        <div class="container">
+          <div class="events">
+            <div class="relContainer">
+              <h2 class="tabHeading"><span id="eventsDate"></span><span class="tabHeadingRight">Events</span></h2>
+              <ul id="eventList" class="eventList"></ul>
+              <h3 class="tabHeading" id="eventFormHeading">New event</h3>
+              <form id="eventForm" autocomplete="off">
+                <label for="eventTitle">Title</label>
+                <input type="text" id="eventTitle" placeholder="e.g. Vacation" required>
+                <label for="eventStart">Dates</label>
+                <div class="eventDates">
+                  <input type="date" id="eventStart" required>
+                  <span>to</span>
+                  <input type="date" id="eventEnd" required>
+                </div>
+                <span>Color</span>
+                <div class="swatches" id="eventColors"></div>
+                <div class="eventFormButtons">
+                  <button type="submit" class="button" id="eventSubmit">Add event</button>
+                  <button type="button" class="button" id="eventCancel" hidden>Cancel edit</button>
+                </div>
+              </form>
             </div>
           </div>
         </div>
@@ -245,6 +277,7 @@
   <script src="scripts/quill.js"></script>
   <script src="scripts/image-resize.min.js"></script>
   <script src="scripts/fittext.js"></script>
+  <script src="scripts/events.js"></script>
   <script src="scripts/app.js"></script>
 </body>
 </html>

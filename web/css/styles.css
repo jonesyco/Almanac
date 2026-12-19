@@ -863,6 +863,7 @@ button.btn_del {
   border-right: 1px dotted #222;
   font-size: 1.4em;
 }
+.tab button.tablinks { width: 20%; }
 
 /* Change background color of buttons on hover */
 .tab button:hover {
@@ -1079,138 +1080,13 @@ button.btn_del {
   /* z-index:-2; */
 }
 
-#color-stop-1 {
-  -webkit-animation: change-color-1 60s ease-in-out infinite alternate;
-  animation: change-color-1 60s ease-in-out infinite alternate;
-}
 
-#color-stop-1-dark {
-  -webkit-animation: change-color-1-dark 60s ease-in-out infinite alternate;
-  animation: change-color-1-dark 60s ease-in-out infinite alternate;
-}
 
-#color-stop-2-dark {
-  -webkit-animation: change-color-2-dark 60s ease-in-out infinite alternate;
-  animation: change-color-2-dark 60s ease-in-out infinite alternate;
-}
 
-#color-stop-2 {
-  -webkit-animation: change-color-2 60s ease-in-out infinite alternate;
-  animation: change-color-2 60s ease-in-out infinite alternate;
-}
 
-#color-stop-3 {
-  -webkit-animation: change-color-3 60s ease-in-out infinite alternate;
-  animation: change-color-3 60s ease-in-out infinite alternate;
-}
 
-#color-stop-3-dark {
-  -webkit-animation: change-color-3-dark 60s ease-in-out infinite alternate;
-  animation: change-color-3-dark 60s ease-in-out infinite alternate;
-}
-@keyframes change-color-1 {
-  0% {
-    stop-color: #22c8f6; 
-  }
 
-  25% {
-    stop-color: #ff0;
-  }
 
-  50% {
-    stop-color: #00ffcb;
-  }
-
-  75% {
-    stop-color: #70ff00;
-  }
-}
-
-@keyframes change-color-1-dark {
-  0% {
-    stop-color: #033645; 
-  }
-
-  25% {
-    stop-color: #484800;
-  }
-
-  50% {
-    stop-color: #004837;
-  }
-
-  75% {
-    stop-color: #1A4800;
-  }
-}
-@keyframes change-color-2 {
-  0% {
-    stop-color: #20c498;
-  }
-
-  25% {
-    stop-color: #ff00ad;
-  }
-
-  350% {
-    stop-color: #d480ff;
-  }
-
-  75% {
-    stop-color: #ff9200;
-  }
-}
-@keyframes change-color-2-dark {
-  0% {
-    stop-color: #033527;
-  }
-
-  25% {
-    stop-color: #48002d;
-  }
-
-  350% {
-    stop-color: #3a1f48;
-  }
-
-  75% {
-    stop-color: #482500;
-    }
-}
-@keyframes change-color-3 {
-  0% {
-    stop-color: #189932;
-  }
-
-  25% {
-    stop-color: #c300cb;
-  }
-
-  50% {
-    stop-color: #5600d4;
-  }
-
-  75% {
-    stop-color: #ff46dc;
-  }
-}
-@keyframes change-color-3-dark {
-  0% {
-    stop-color: #022707;
-  }
-
-  25% {
-    stop-color: #340037;
-  }
-
-  50% {
-    stop-color: #12003a;
-  }
-
-  75% {
-    stop-color: #480d3c;
-  }
-}
 
 /* ---- Added: modal close, summary, tasks, journal ---- */
 .tab button.modalClose {
@@ -1317,3 +1193,119 @@ button.btn_del {
   justify-content: flex-end;
   padding-top: 8px;
 }
+
+/* Background: static gradient. The old 60s colour-cycling animation was
+   removed to keep the GPU idle (wallpaper runs all day). */
+
+/* ---- Events ---- */
+#calendar { user-select: none; }
+td.selecting {
+  background-color: rgba(255, 215, 0, 0.75) !important;
+}
+#eventLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.eventBar {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: auto;
+  color: #fff;
+  font-size: clamp(10px, 1.25vh, 17px);
+  line-height: 1;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.eventBar.startsHere { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.eventBar.endsHere { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.eventBar:not(.startsHere) { padding-left: 10px; }
+.eventBar:hover { filter: brightness(1.1); }
+.eventMore {
+  position: absolute;
+  pointer-events: auto;
+  font-size: clamp(10px, 1.1vh, 15px);
+  color: #222;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.events {
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(460px, 60vh, 820px);
+  padding: 30px 40px;
+  background-color: #fff;
+}
+.eventList {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  overflow-y: auto;
+  max-height: 40%;
+}
+.eventList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dotted #ddd;
+}
+.eventList li.empty { color: #888; font-style: italic; border: none; }
+.eventDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+}
+.eventTitle { flex: 1; }
+.eventRange { color: #666; font-size: 0.9em; }
+.eventList button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 1.1em;
+  padding: 2px 6px;
+}
+.eventList button:hover { background: #eee; border-radius: 4px; }
+#eventForm {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  align-items: center;
+}
+#eventForm input[type="text"],
+#eventForm input[type="date"] {
+  font: inherit;
+  padding: 4px 6px;
+  border: none;
+  border-bottom: 1px dotted #222;
+  outline: none;
+}
+.eventDates { display: flex; gap: 10px; align-items: center; }
+.swatches { display: flex; gap: 8px; }
+.swatches label {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  box-sizing: border-box;
+  border: 3px solid transparent;
+}
+.swatches input { display: none; }
+.swatches label:has(input:checked) { border-color: #222; }
+.eventFormButtons { grid-column: 2; display: flex; gap: 8px; }
+#summaryEvents { list-style: none; padding: 0; margin: 0 0 18px; }
+#summaryEvents li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+#summaryEvents li.empty { color: #888; font-style: italic; }
+
+[hidden] { display: none !important; }

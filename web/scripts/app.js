@@ -131,6 +131,7 @@ function DisplayYear(year) {
     calendarBody.appendChild(DisplayMonth(m, year));
   }
   HighlightDates();
+  RenderEventBarsSoon();
 }
 
 function DisplayMonth(month, year) {
@@ -213,8 +214,9 @@ function HideObject(object) {
   object.classList.remove("visible");
 }
 
-/// OpenModal(cell) : opens the day view for a calendar cell
-function OpenModal(cell) {
+/// OpenModal(cell, options) : opens the day view for a calendar cell.
+/// options.tab picks the starting tab; options.range pre-fills a new event.
+function OpenModal(cell, options = {}) {
   if (IsModalOpen()) return;
   dateKey = cell.id;
   prevDateKey = PreviousWeekdayKey(dateKey);
@@ -226,7 +228,8 @@ function OpenModal(cell) {
   el("tasksDate").textContent = heading;
   el("lbdHeading").textContent = "Items from " + LongDate(prevDateKey);
 
-  SelectTab("summary");
+  PrepareEventsTab(options.range);
+  SelectTab(options.tab || "summary");
   LoadPanels(dateKey);
   RenderWeather(dateKey);
   ShowObject(modal);
@@ -254,7 +257,11 @@ function SelectTab(name) {
   document.querySelectorAll(".tablinks").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === name);
   });
-  if (name === "summary") RenderSummary();
+  if (name === "summary") {
+    RenderSummary();
+    RenderSummaryEvents();
+  }
+  if (name === "events") el("eventTitle").focus();
   if (name === "tasks") el("taskInput").focus();
   if (name === "journal" && quill) quill.focus();
 }
@@ -715,9 +722,10 @@ async function Init() {
   window.fitText(displayYearContainer, 0.27);
   JournalInit();
   BindEvents();
+  BindEventControls();
   BindSettings();
   DisplayYear(displayYear);
-  await LoadGlobalSettings();
+  await Promise.all([LoadGlobalSettings(), LoadEvents()]);
 }
 
 Init();
