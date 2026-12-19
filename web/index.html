@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab&display=swap"> 
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/quill.snow.css">
+    <link rel="stylesheet" href="css/jquery-ui.min.css">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>PlayCal</title>
+  </head>
+  <body>
+    <div class="content">
+  <!-- Animated Background -->
+  <svg id="gradient-rotate" preserveAspectRatio="none" viewBox="0 0 500 500" >
+    <defs>
+      <linearGradient x1="0%" y1="0%" y2="100%" id="a">
+        <stop id="color-stop-1" stop-color="#22C8F6" offset="0%"></stop>
+        <stop id="color-stop-2" stop-color="#20C498" offset="65%"></stop>
+        <stop id="color-stop-3" stop-color="#189932" offset="100%"></stop>
+      </linearGradient>
+    </defs>
+    <path fill="url(#a)" d="M0 0h500v500H0z"></path>
+  </svg>
+
+  <svg id="gradient-rotate-dark" preserveAspectRatio="none" viewBox="0 0 500 500" style="display:none" >
+    <defs>
+      <linearGradient x1="0%" y1="0%" y2="100%" id="b">
+        <stop id="color-stop-1-dark" stop-color="#033645" offset="0%"></stop>
+        <stop id="color-stop-2-dark" stop-color="#033527" offset="65%"></stop>
+        <stop id="color-stop-3-dark" stop-color="#022707" offset="100%"></stop>
+      </linearGradient>
+    </defs>
+    <path fill="url(#b)" d="M0 0h500v500H0z"></path>
+  </svg>
+      
+  <!-- Year Container -->
+  <div id="displayYear"></div>
+    
+  <!-- Calendar Table -->
+  <div id="appContainer" class="center">
+      <table id="calendar" class="center">
+      <thead>
+        <tr style="max-height:20px;overflow:hidden;">
+          <th class="dayOfWeek">
+            <a class="arrows previous" >&#171;</a><a href="#" id="optionsBtn" class="optionsBtn">&star;</a><a class="arrows next" >&#187;</a>
+          </th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+          <th class="dayOfWeek">T</th>
+          <th class="dayOfWeek">W</th>
+          <th class="dayOfWeek">Th</th>
+          <th class="dayOfWeek">F</th>
+          <th class="dayOfWeek">S</th>
+          <th class="dayOfWeek">Su</th>
+          <th class="dayOfWeek">M</th>
+        </tr>
+      </thead>
+      <tbody id="calendar-body"></tbody>
+    </table>
+  </div>
+  <div id="hoverDiv" class="hover-div"></div>
+  <!-- Modal Window -->
+  <div id="modal" class="modal invisible">
+    <div class="modal-content">
+      <div class="modal-heading  clearfix">
+        <!-- Tabbed Navigation -->
+        <div class="tab">
+          <button class="tablinks" onclick="DisplaySection(event, 'summary')" id="defaultOpen">summary</button>
+          <button class="tablinks" onclick="DisplaySection(event, 'tasks')">tasks</button>
+          <button class="tablinks" onclick="DisplaySection(event, 'journal')">journal</button> 
+        </div>
+      </div>
+      <input type="hidden" name="saveDate" id="saveDate">
+      
+      <!-- Summary Tab -->
+       <div id="summary" class="tabcontent">
+        <div class="container">
+          <div class="summary">
+            <div class="relContainer">
+                <h2 id="modalDate" class="tabHeading"></h2>
+                <div class="weatherContainer"></div>
+                <div class="row" style="margin-top:30px;">
+                  <div class="column" style="flex: 60%;">
+                    <!-- <h3>Hey</h3> -->
+                    <p id="horoscopeContainer" class="summaryJournal"></p>
+                  </div>
+                  <div class="column" style="background-color:#F2F7EC; flex: 40%; border: 1px dotted #222; border-radius:10px">
+                    <!-- <h3>Dude</h3> -->
+                    <div id="summaryTasksContainer" class="summaryTasksContainer">
+                      <ul id="summaryTasks" ></ul>
+                  </div>
+                  </div>
+                </div>
+
+            </div>
+          </div>
+        </div>
+      </div> 
+     <!-- Tasks Tab -->
+      <div id="tasks" class="tabcontent">
+        <div class="container">
+          <div class="tasks">
+            <div class="relContainer">
+                <h2 class="tabHeading"><span id="tasksDate"></span><span style="float:right;">Today</span> </h2>
+                <ul class="taskList" id="taskList"></ul>
+                <form>
+                    <input type="text" id="taskInput" class="newTask">
+                    <button class="button addTaskBtn">Add</button>
+                </form>
+                <h3 class="tabHeading" id="lbdHeading">Items from </h3>
+                <ul class="yesterdaysTasks" id="yesterdaysTasks"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Journal Tab -->
+      <div id="journal" class="tabcontent">
+        <div class="container">
+          <div class="journal">
+            <div class="relContainer">
+               <h2 class="tabHeading"><span id="journalDate"></span><span style="float:right;">Daily Journal</span></h2>
+                <!-- Journal Formatting -->
+               <div id="toolbar" >
+                    <span class="ql-formats">
+                        <select class="ql-header" >
+                          <option value="1" label="Heading">Heading</option>
+                          <option value="2" label="Subheading">Subheading</option>
+                          <option selected label="selected">Normal</option>
+                        </select>
+                        <select class="ql-font">
+                          <option selected>Sans Serif</option>
+                          <option value="serif">Serif</option>
+                          <option value="monospace">Monospace</option>
+                        </select>
+                    </span>
+                    <span class="ql-formats" >
+                       <button class="ql-bold"></button>
+                       <button class="ql-italic"></button>
+                       <button class="ql-underline"></button>
+                       <button class="ql-strike"></button>
+                    </span>
+                    <span class="ql-formats" >
+                        <select class="ql-color"></select>
+                        <select class="ql-background"></select>
+                    </span>
+                    <span class="ql-formats" >
+                        <button class="ql-list" value="ordered"></button>
+                        <button class="ql-list" value="bullet"></button>
+                        <select class="ql-align" >
+                          <option selected label="selected"></option>
+                          <option value="center" label="center"></option>
+                          <option value="right" label="right"></option>
+                          <option value="justify" label="justify"></option>
+                        </select>
+                        <button class="ql-blockquote" ></button>
+                        <button class="ql-link" ></button>
+                        <button class="ql-image" ></button>
+                        <button class="ql-code-block"></button>
+                        <button class="ql-clean"></button>
+                        
+                    </span>
+               </div>
+              <div class="journalSpace" class="journalSpace"></div>
+              <div class="journalBtnContainer" style="margin-bottom:auto;display:flex;justify-content: right;">
+                  <button id="saveJournalBtn" class="button saveJournalBtn">Save</button>
+                  <button id="deleteDailyJournal" class="button deleteDailyJournal">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+    </div>
+     
+  </div>
+</div>
+
+
+<div id="snackbar-container"></div>
+
+<div id="settingsPanel">
+  <!-- Your settings here -->
+  
+  <div id="handle"><span>options</span></div>
+  <ul class="consoleList" >
+    <li> Theme:  
+      <input type="radio" id="light" name="theme" value="light" checked>
+      <label for="light">light</label>
+      <input type="radio" id="dark" name="theme" value="dark">
+      <label for="dark">dark</label>
+      <input type="radio" id="none" name="theme" value="none">
+      <label for="none">none</label>
+    </li>
+    <li style="float:right">
+      <label for="zipCode" class="zipLabel">ZipCode</label>
+      <input type="text" id="zipCode" class="zipCode" placeholder="Enter Zip Code" size="12" maxlength="5" >
+  </li>
+    <li style="float:left; margin-top:30px;">
+      <label for="weather">Enable Weather/Moonphase</label>
+      <input type="checkbox" id="showWeather" class="showWeather" checked="checked">
+    </li>
+    <li style="float:right; margin-top:30px;">
+      <label for="sounds">Enable Sounds</label>
+      <input type="checkbox" id="enableSounds" class="enableSounds">
+    </li>
+
+    </ul>
+</div>
+  
+</div>
+
+<audio id="clickTone" src="sounds/tone.wav" preload="auto"></audio>
+
+<!-- <script src='scripts/trianglify.bundle.js'></script> -->
+<!-- <script src="scripts/modules/forage.js"></script>
+  <script src="scripts/jquery.js"></script>
+  <script src="scripts/jquery-ui.min.js"></script>
+  <script src="scripts/modules/index.js"></script>
+  <script src="scripts/modules/window.js"></script>
+  <script src="scripts/modules/fittext.js"></script>
+  <script src="scripts/quill.js"></script>
+  <script src="scripts/image-resize.min.js"></script> -->
+  <script src="scripts/localforage.min.js"></script>
+  <script src="scripts/jquery.js"></script>
+  <script src="scripts/jquery-ui.min.js"></script>
+  <script src="scripts/app.js"></script>
+  <!-- <script src="scripts/window.js"></script> -->
+  <script src="scripts/fittext.js"></script>
+  <script src="scripts/quill.js"></script>
+  <script src="scripts/image-resize.min.js"></script>
+  <script>
+      //UpdateTitle();
+      //FIT YEAR TO CALENDAR WIDTH
+      window.fitText(document.getElementById("displayYear"), .27);
+  </script>
+  <script>
+    function addVersionToAllScripts() { 
+      const scripts = document.querySelectorAll('script'); 
+      const links = document.querySelectorAll('link');
+      const version = `?v=${Date.now()}`; 
+      scripts.forEach(script => {  
+        if (script.src) { 
+          script.src += version; 
+        } 
+    });
+    // links.forEach(link => { 
+    //   if (link.href) {  
+    //     link.href += version; 
+    //   }}
+    // ); 
+    } 
+    addVersionToAllScripts(); 
+  </script>
+  <!-- <script> 
+  const hoverDiv = document.getElementById('hoverDiv'); 
+  const cells = document.querySelectorAll('td'); 
+  cells.forEach(cell => { 
+    cell.addEventListener('mouseover', () => { 
+      const rect = cell.getBoundingClientRect(); 
+      hoverDiv.style.width = `${rect.width}px`; 
+      hoverDiv.style.height = `${rect.height}px`; 
+      hoverDiv.style.top = `${rect.top + window.scrollY}px`; 
+      hoverDiv.style.left = `${rect.left + window.scrollX}px`; 
+      hoverDiv.style.display = 'block'; 
+     }); 
+     cell.addEventListener('mouseout', () => { 
+      hoverDiv.style.display = 'none';  
+    }); 
+  }); 
+  hoverDiv.addEventListener('click', () => { 
+    alert('Div clicked!'); 
+    }); 
+    </script> -->
+</body>
+</html>
