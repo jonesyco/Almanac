@@ -576,9 +576,11 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 .carriedOverList { overflow-y: auto; min-height: 0; }
 .carriedFrom { color: var(--muted); font-size: 0.85em; white-space: nowrap; }
 
-.journalCard { display: flex; flex-direction: column; min-height: 380px; flex: 1 0 auto; }
+.journalCard { display: flex; flex-direction: column; flex: none; }
 .cardActions { display: flex; gap: 6px; }
-.journalSpace { flex: 1; min-height: 280px; }
+/* fixed height (30% under the old 280px minimum); Quill scrolls the overflow and keeps the caret in view */
+.journalSpace { flex: none; height: 196px; }
+.journalSpace .ql-editor { overflow-y: auto; }
 .horoscopeContainer p { margin: 0 0 6px; line-height: 1.45; }
 .horoscopeCredit { display: block; font-size: 0.8em; opacity: 0.6; color: inherit; }
 
