@@ -266,6 +266,8 @@ td.hasEvent > span::after {
 .eventBar:not(.startsHere) { padding-left: 0.9em; }
 .eventBar.recurring::before { content: "\21bb"; margin-right: 0.35em; opacity: 0.85; }
 .eventBar:hover { filter: brightness(1.12); }
+/* Hidden events, shown because "Hidden events" is on: faded and dashed. */
+.eventBar.isHidden { opacity: 0.5; outline: 1px dashed var(--c); outline-offset: -1px; }
 .eventMore {
   position: absolute;
   pointer-events: auto;
@@ -530,6 +532,7 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 .repeatRow select { flex: 1; }
 .repeatOptions { display: flex; flex-direction: column; gap: 8px; padding-left: 4px; }
 .checkRow input { accent-color: var(--accent); }
+.eventList li.isHidden { opacity: 0.55; }
 .hint { color: var(--muted); font-size: 0.85em; }
 .eventDates { display: flex; align-items: center; gap: 10px; }
 .eventDates input { flex: 1; }

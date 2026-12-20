@@ -21,6 +21,7 @@ const settings = {
   zipCode: "97202",
   weather: true,
   sound: false,
+  showHidden: false,
   horoscope: false,
   zodiacSign: "Scorpio",
 };
@@ -797,8 +798,8 @@ async function LoadGlobalSettings() {
     Object.assign(features, await window.almanac.features());
   }
 
-  const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign"];
-  const [style, rail, zip, weather, sound, horoscope, sign] = await Promise.all(names.map(LoadContent));
+  const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign", "showHiddenEvents"];
+  const [style, rail, zip, weather, sound, horoscope, sign, showHidden] = await Promise.all(names.map(LoadContent));
   if (STYLES.includes(style)) settings.style = style;
   if (typeof rail === "boolean") settings.rail = rail;
   if (CheckZip(zip)) settings.zipCode = zip;
@@ -806,6 +807,7 @@ async function LoadGlobalSettings() {
   if (typeof sound === "boolean") settings.sound = sound;
   if (typeof horoscope === "boolean") settings.horoscope = horoscope;
   if (typeof sign === "string") settings.zodiacSign = sign;
+  if (typeof showHidden === "boolean") settings.showHidden = showHidden;
 
   document.querySelectorAll('input[name="style"]').forEach((r) => {
     r.checked = r.value === settings.style;
@@ -814,6 +816,7 @@ async function LoadGlobalSettings() {
   el("zipCode").value = settings.zipCode;
   el("showWeather").checked = settings.weather;
   el("enableSounds").checked = settings.sound;
+  el("showHiddenEvents").checked = settings.showHidden;
   el("enableHoroscope").checked = settings.horoscope;
   el("zodiacSign").value = settings.zodiacSign;
 
@@ -855,6 +858,16 @@ function BindSettings() {
     SaveContent("enableSounds", settings.sound);
     ShowSnackbar(settings.sound ? "Sounds enabled" : "Sounds disabled");
     Clicker();
+  });
+
+  el("showHiddenEvents").addEventListener("change", (e) => {
+    settings.showHidden = e.target.checked;
+    SaveContent("showHiddenEvents", settings.showHidden);
+    RenderEventBars();
+    HighlightDates();
+    RenderRailEvents();
+    if (dateKey) RenderEventList();
+    ShowSnackbar(settings.showHidden ? "Showing hidden events" : "Hiding hidden events");
   });
 
   el("enableHoroscope").addEventListener("change", (e) => {

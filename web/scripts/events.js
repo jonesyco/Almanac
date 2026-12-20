@@ -7,7 +7,8 @@
 ///   { id, title, start: "YYYY-MM-DD", end: "YYYY-MM-DD", color,
 ///     repeat?: { freq: "weekly"|"biweekly"|"monthly"|"yearly",
 ///                until?: "YYYY-MM-DD", weekendShift?: true },
-///     skip?: ["YYYY-MM-DD", ...] }          // occurrence start dates left out
+///     skip?: ["YYYY-MM-DD", ...],           // occurrence start dates left out
+///     hidden?: true }                       // left out unless "Hidden events" is on
 /// start/end are the first occurrence; later ones keep the same length.
 /// Everything that draws events works on *occurrences* ({ ev, start, end }).
 /// Each month is a row on the main screen, so an occurrence is drawn as one bar
@@ -127,8 +128,12 @@ function CompareOccurrences(a, b) {
   return a.start.localeCompare(b.start) || b.end.localeCompare(a.end) || a.ev.title.localeCompare(b.ev.title);
 }
 
+function VisibleEvents() {
+  return settings.showHidden ? events : events.filter((ev) => !ev.hidden);
+}
+
 function OccurrencesBetween(fromIso, toIso) {
-  return events.flatMap((ev) => Occurrences(ev, fromIso, toIso)).sort(CompareOccurrences);
+  return VisibleEvents().flatMap((ev) => Occurrences(ev, fromIso, toIso)).sort(CompareOccurrences);
 }
 
 function EventsOn(iso) {
@@ -234,6 +239,7 @@ function RenderEventBars() {
       const bar = document.createElement("div");
       bar.className = "eventBar";
       if (occ.ev.repeat) bar.classList.add("recurring");
+      if (occ.ev.hidden) bar.classList.add("isHidden");
       if (seg.segStart === occ.start) bar.classList.add("startsHere");
       if (seg.segEnd === occ.end) bar.classList.add("endsHere");
       bar.style.setProperty("--c", occ.ev.color);
@@ -309,6 +315,7 @@ function ResetEventForm(startIso, endIso, show = false) {
   el("eventRepeat").value = "";
   el("eventUntil").value = "";
   el("eventWeekendShift").checked = false;
+  el("eventHidden").checked = false;
   UpdateRepeatFields();
   el("eventFormHeading").textContent = "New event";
   el("eventSubmit").textContent = "Add event";
@@ -326,6 +333,7 @@ function EditEvent(id) {
   el("eventRepeat").value = ev.repeat ? ev.repeat.freq : "";
   el("eventUntil").value = (ev.repeat && ev.repeat.until) || "";
   el("eventWeekendShift").checked = Boolean(ev.repeat && ev.repeat.weekendShift);
+  el("eventHidden").checked = Boolean(ev.hidden);
   UpdateRepeatFields();
   SetColor(ev.color);
   el("eventFormHeading").textContent = ev.repeat ? "Edit series (first occurrence)" : "Edit event";
@@ -367,6 +375,7 @@ function SubmitEvent(e) {
   if (!title || !start) return;
   if (end < start) [start, end] = [end, start];
   const color = SelectedColor();
+  const hidden = el("eventHidden").checked;
 
   const freq = el("eventRepeat").value;
   let repeat;
@@ -381,6 +390,8 @@ function SubmitEvent(e) {
     const ev = events.find((x) => x.id === editingEventId);
     if (ev) {
       Object.assign(ev, { title, start, end, color });
+      if (hidden) ev.hidden = true;
+      else delete ev.hidden;
       if (repeat) ev.repeat = repeat;
       else {
         delete ev.repeat;
@@ -391,6 +402,7 @@ function SubmitEvent(e) {
   } else {
     const ev = { id: crypto.randomUUID(), title, start, end, color };
     if (repeat) ev.repeat = repeat;
+    if (hidden) ev.hidden = true;
     events.push(ev);
     ShowSnackbar(repeat ? "Recurring event added" : "Event added");
   }
@@ -425,6 +437,7 @@ function RenderEventList() {
   for (const occ of todays) {
     const { ev } = occ;
     const li = document.createElement("li");
+    if (ev.hidden) li.classList.add("isHidden");
     const dot = document.createElement("span");
     dot.className = "eventDot";
     dot.style.setProperty("--c", ev.color);
