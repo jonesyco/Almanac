@@ -2,6 +2,8 @@
 
 A full-year calendar that lives on your desktop as an interactive wallpaper.
 
+![Almanac in the Glass style: the whole year in twelve month rows, with the today panel on the right](Almanac.png)
+
 Almanac lays out the whole year on one screen, one row per month with days lined up by weekday. It was built for a 49" 5120×1440 ultrawide but works on any wide display. It sits behind your desktop icons like a normal wallpaper, but you can still click it, open a day, tick off tasks, write in a journal and plan events.
 
 ## Features
