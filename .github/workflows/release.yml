@@ -1,0 +1,73 @@
+# Builds the Windows installer and publishes a GitHub release whenever a push
+# to main carries a package.json version that has no release yet (tag v<version>).
+# Pushes that don't change the version do nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" > /dev/null 2>&1; then
+            echo "Release ${{ steps.version.outputs.tag }} already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip == 'false'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        if: steps.check.outputs.skip == 'false'
+        run: npm ci
+
+      # --publish never: the release is created below, not by electron-builder.
+      - name: Build installer
+        if: steps.check.outputs.skip == 'false'
+        run: npm run dist -- --publish never
+
+      - name: Create release
+        if: steps.check.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          gh release create "$tag" \
+            "out/Almanac-Setup-${{ steps.version.outputs.version }}.exe" \
+            "out/Almanac-Setup-${{ steps.version.outputs.version }}.exe.blockmap" \
+            --target "$GITHUB_SHA" \
+            --title "Almanac ${{ steps.version.outputs.version }}" \
+            --generate-notes
