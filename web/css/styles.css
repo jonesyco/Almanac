@@ -292,7 +292,7 @@ td.hasEvent > span::after {
   backdrop-filter: var(--panel-blur);
   border-left: 1px solid var(--panel-border);
 }
-.railTop { display: flex; justify-content: space-between; align-items: flex-start; }
+.railTop { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 .railWeekday {
   font-family: var(--font-display);
   font-size: 2.6em;
@@ -301,6 +301,18 @@ td.hasEvent > span::after {
   letter-spacing: -0.01em;
 }
 .railDate { color: var(--muted); font-size: 1.15em; margin-top: 4px; }
+.railClock {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 2em;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Narrow panels: a smaller clock so it still fits beside "Wednesday" */
+.rail { container-type: inline-size; }
+@container (max-width: 360px) { .railClock { font-size: 1.5em; line-height: 1.8; } }
+.railClock small { font-size: 0.5em; color: var(--muted); margin-left: 4px; }
 .railMuted { color: var(--muted); margin: 0; line-height: 1.45; }
 .yearProgress {
   height: 4px;
@@ -568,6 +580,7 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 .cardActions { display: flex; gap: 6px; }
 .journalSpace { flex: 1; min-height: 280px; }
 .horoscopeContainer p { margin: 0 0 6px; line-height: 1.45; }
+.horoscopeCredit { display: block; font-size: 0.8em; opacity: 0.6; color: inherit; }
 
 /* ---------- 7. Settings panel & snackbar ---------- */
 #settingsPanel {
@@ -586,7 +599,7 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
   box-shadow: var(--panel-shadow);
   font-size: 15px;
 }
-#settingsPanel.open, #settingsPanel.pinned { transform: translate(-50%, 0); }
+#settingsPanel.open { transform: translate(-50%, 0); }
 #handle {
   position: absolute;
   top: -26px;

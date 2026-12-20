@@ -219,6 +219,22 @@ function CheckForNewDay() {
   RenderRail();
 }
 
+/// UpdateClock() : the time in the today panel, redrawn on each new minute
+function UpdateClock() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).formatToParts(now);
+  const clock = el("railClock");
+  clock.textContent = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
+  const period = parts.find((p) => p.type === "dayPeriod");
+  if (period) {
+    const small = document.createElement("small");
+    small.textContent = period.value;
+    clock.append(small);
+  }
+  clock.title = now.toLocaleTimeString();
+  setTimeout(UpdateClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+}
+
 /// SetTimeTint() : Glass background hue follows the time of day, in 15-minute
 /// steps (a CSS variable change, so nothing animates in between).
 const TINT_STOPS = [
@@ -552,7 +568,7 @@ async function RenderWeather(key) {
 }
 
 /// ---------------------------------------------------------------------------
-/// Horoscope. The API only gives today's reading, so it is fetched for today and
+/// Horoscope (API Ninjas). A free key only gets today's reading, so it is fetched for today and
 /// saved; earlier days show whatever was saved on that day.
 /// ---------------------------------------------------------------------------
 async function RenderHoroscope(key) {
@@ -567,7 +583,8 @@ async function RenderHoroscope(key) {
   if (key !== dateKey) return;
 
   const isToday = key === TodayKey();
-  if ((!saved || saved.sign !== settings.zodiacSign) && isToday && features.horoscope) {
+  const stale = !saved || saved.sign !== settings.zodiacSign || !saved.data || typeof saved.data.horoscope !== "string";
+  if (stale && isToday && features.horoscope) {
     container.textContent = "Consulting the stars\u2026";
     const result = await window.almanac.horoscope(settings.zodiacSign);
     if (key !== dateKey) return;
@@ -586,7 +603,19 @@ async function RenderHoroscope(key) {
     return;
   }
   const data = saved.data;
-  if (data && typeof data === "object") {
+  if (data && typeof data.horoscope === "string") {
+    // API Ninjas: one paragraph. Their free plan asks for a credit.
+    const p = document.createElement("p");
+    p.textContent = data.horoscope;
+    const credit = document.createElement("a");
+    credit.className = "horoscopeCredit";
+    credit.href = "https://api-ninjas.com/api/horoscope";
+    credit.target = "_blank";
+    credit.rel = "noopener";
+    credit.textContent = "Horoscope by API Ninjas";
+    container.append(p, credit);
+  } else if (data && typeof data === "object") {
+    // Readings saved from the old RapidAPI service: a set of named fields.
     for (const [name, value] of Object.entries(data)) {
       if (value == null || value === "" || name === "status") continue;
       const p = document.createElement("p");
@@ -793,7 +822,7 @@ async function LoadGlobalSettings() {
     el("showWeather").parentElement.title = "Add visualCrossingKey to config.json to enable";
   }
   if (!features.horoscope) {
-    el("enableHoroscope").parentElement.title = "Add rapidApiKey to config.json to fetch new horoscopes";
+    el("enableHoroscope").parentElement.title = "Add apiNinjasKey to config.json to fetch new horoscopes";
   }
   ApplyStyle(settings.style);
   ApplyRail(settings.rail);
@@ -854,22 +883,15 @@ function BindSettings() {
     }
   });
 
-  // Hover slides the panel up; the star button pins it open.
+  // Hover slides the panel up.
   settingsPanel.addEventListener("mouseenter", () => settingsPanel.classList.add("open"));
   settingsPanel.addEventListener("mouseleave", () => settingsPanel.classList.remove("open"));
-}
-
-function ToggleSettingsPinned() {
-  const pinned = settingsPanel.classList.toggle("pinned");
-  RequestKeyboard(pinned || IsDayOpen());
-  el("optionsBtn").textContent = pinned ? "\u2605" : "\u2606";
-  Clicker();
 }
 
 /// ---------------------------------------------------------------------------
 /// Wallpaper mode: the window sits behind the desktop icons and only gets
 /// mouse input. Typing needs "edit mode", where the window comes to the front.
-/// The page asks for it while a day is open, settings are pinned, or a text box
+/// The page asks for it while a day is open or a text box
 /// has focus, and gives it back when none of those is true.
 /// ---------------------------------------------------------------------------
 function IsTextTarget(node) {
@@ -888,7 +910,7 @@ function BindWallpaperMode() {
   document.addEventListener("focusout", () => {
     setTimeout(() => {
       const stillTyping = IsTextTarget(document.activeElement);
-      if (!stillTyping && !IsDayOpen() && !settingsPanel.classList.contains("pinned")) RequestKeyboard(false);
+      if (!stillTyping && !IsDayOpen()) RequestKeyboard(false);
     }, 0);
   });
   window.almanac.onMode((mode) => {
@@ -926,7 +948,6 @@ function BindEvents() {
     Clicker();
     Next();
   });
-  el("optionsBtn").addEventListener("click", ToggleSettingsPinned);
 
   el("drawerClose").addEventListener("click", CloseDay);
   el("taskForm").addEventListener("submit", AddTask);
@@ -951,7 +972,6 @@ function BindEvents() {
       CloseDay();
     } else if (e.key === "Escape") {
       if (document.activeElement) document.activeElement.blur();
-      settingsPanel.classList.remove("pinned");
       RequestKeyboard(false);
     } else if (!e.target.closest("input, select, textarea, .ql-editor")) {
       if (e.key === "ArrowLeft") Previous();
@@ -959,6 +979,7 @@ function BindEvents() {
     }
   });
 
+  UpdateClock();
   window.addEventListener("focus", CheckForNewDay);
   setInterval(CheckForNewDay, 60 * 1000);
   setInterval(RenderRailWeather, 60 * 60 * 1000);

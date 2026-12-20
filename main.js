@@ -83,7 +83,7 @@ function isoDate (dateKey) {
 
 ipcMain.handle('almanac:features', () => ({
   weather: Boolean(config.visualCrossingKey),
-  horoscope: Boolean(config.rapidApiKey)
+  horoscope: Boolean(config.apiNinjasKey)
 }))
 
 ipcMain.handle('almanac:weather', async (_e, zip, dateKey) => {
@@ -118,18 +118,27 @@ ipcMain.handle('almanac:weather', async (_e, zip, dateKey) => {
   }
 })
 
+// Horoscopes come from API Ninjas (https://api-ninjas.com/api/horoscope).
+// A free key only gets today's reading; the page saves it for that day.
+const ZODIAC = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra',
+  'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces']
+
 ipcMain.handle('almanac:horoscope', async (_e, sign) => {
-  if (!config.rapidApiKey) return { error: 'No RapidAPI key in config.json' }
-  const host = 'best-daily-astrology-and-horoscope-api.p.rapidapi.com'
-  const url = 'https://' + host + '/api/Detailed-Horoscope/?zodiacSign=' + encodeURIComponent(sign)
+  if (!config.apiNinjasKey) return { error: 'No API Ninjas key in config.json' }
+  const zodiac = String(sign).toLowerCase()
+  if (!ZODIAC.includes(zodiac)) return { error: 'Unknown sign: ' + sign }
+  const url = 'https://api.api-ninjas.com/v1/horoscope?zodiac=' + zodiac
   try {
     const res = await fetch(url, {
-      headers: { 'x-rapidapi-key': config.rapidApiKey, 'x-rapidapi-host': host },
+      headers: { 'X-Api-Key': config.apiNinjasKey },
       signal: AbortSignal.timeout(15000)
     })
+    if (res.status === 401 || res.status === 403) return { error: 'API Ninjas rejected the key' }
+    if (res.status === 429) return { error: 'API Ninjas limit reached, try again later' }
     if (!res.ok) return { error: 'Horoscope service returned ' + res.status }
-    const text = await res.text()
-    try { return { data: JSON.parse(text) } } catch { return { data: text } }
+    const json = await res.json()
+    if (!json || typeof json.horoscope !== 'string') return { error: 'No horoscope in the reply' }
+    return { data: { horoscope: json.horoscope, sign: json.sign, date: json.date } }
   } catch (err) {
     return { error: err.name === 'TimeoutError' ? 'horoscope service timed out' : err.message }
   }

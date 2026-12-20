@@ -3,16 +3,65 @@
   "productName": "Almanac",
   "description": "Full-year desktop calendar with tasks and a daily journal",
   "main": "./main.js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "jon",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "private": true,
   "dependencies": {
     "koffi": "^2.16.4"
+  },
+  "build": {
+    "appId": "net.jonesyco.almanac",
+    "productName": "Almanac",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "wallpaper.js",
+      "web/**/*",
+      "package.json",
+      "!config.json",
+      "!node_modules/koffi/build/koffi/{darwin,freebsd,linux,musl,openbsd}_*/**",
+      "!node_modules/koffi/build/koffi/win32_{arm64,ia32}/**",
+      "!node_modules/koffi/build/**/*.{exp,lib}",
+      "!node_modules/koffi/{src,vendor,doc,lib}/**",
+      "!node_modules/koffi/{*.md,*.d.ts}"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/build/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "web/images/android-chrome-512x512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Almanac",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Almanac-Setup-${version}.${ext}"
+    }
   }
 }

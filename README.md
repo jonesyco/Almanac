@@ -17,7 +17,7 @@ Almanac lays out the whole year on one screen, one row per month with days lined
   - Unfinished tasks from earlier days show as **Carried over** until they're done.
 - **Journal.** A rich-text entry for each day, saved automatically as you type.
 - **Today panel.** An always-visible strip with:
-  - today's date and how far through the year you are
+  - today's date, the time, and how far through the year you are
   - weather and moon phase
   - today's tasks
   - the number of carried-over tasks
@@ -33,9 +33,26 @@ Almanac lays out the whole year on one screen, one row per month with days lined
 ## Requirements
 
 - **Windows 10 or 11** for wallpaper mode. On macOS and Linux it runs as a normal window.
-- **Node.js 20 or newer**, with npm.
+- **Node.js 20 or newer**, with npm, only to run from source or build the installer.
 
-## Getting started
+## Installing on Windows
+
+Run `Almanac-Setup-<version>.exe`. It installs for the current user only (no admin prompt), into `%LOCALAPPDATA%\Programs\Almanac` by default. It adds Start menu and desktop shortcuts and starts Almanac when it finishes. Uninstall it from **Settings → Apps**. Your data in `%APPDATA%\Almanac\` stays when you uninstall.
+
+The installer isn't code-signed, so SmartScreen may warn the first time. Click **More info → Run anyway**.
+
+To put your API keys in an installed copy, place `config.json` in `%APPDATA%\Almanac\` (see [Weather and horoscope](#weather-and-horoscope-optional)).
+
+### Building the installer
+
+```powershell
+npm install
+npm run dist
+```
+
+This writes `out\Almanac-Setup-<version>.exe`. The project-folder `config.json` is never packaged, so your keys don't end up in the installer.
+
+## Running from source
 
 ```bash
 git clone <repo-url> Almanac
@@ -55,14 +72,14 @@ Both features call outside services and need your own API keys:
    ```json
    {
      "visualCrossingKey": "your-visual-crossing-key",
-     "rapidApiKey": "your-rapidapi-key"
+     "apiNinjasKey": "your-api-ninjas-key"
    }
    ```
    - Weather and moon phase: a free key from [Visual Crossing](https://www.visualcrossing.com/weather-api).
-   - Horoscope: a [RapidAPI](https://rapidapi.com/) key subscribed to the *Best Daily Astrology and Horoscope API*.
+   - Horoscope: a free key from [API Ninjas](https://api-ninjas.com/register) (no credit card). The free plan is for personal use, allows 3,000 calls a month and only gives today's reading, so Almanac fetches it once a day and keeps it with that day.
 3. Restart Almanac.
 
-Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then from the project folder. `config.json` is git-ignored. The keys are only used by the Electron main process and are never exposed to the page. Without keys, the weather and horoscope options are simply turned off.
+Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then (when running from source) from the project folder. `config.json` is git-ignored. The keys are only used by the Electron main process and are never exposed to the page. Without keys, the weather and horoscope options are simply turned off.
 
 ## Using it
 
@@ -75,13 +92,12 @@ Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then from the proje
 | Double-click an event bar | Edit that event |
 | ‹ › in the top-left corner (or ← →) | Previous / next year |
 | Hover the **options** tab at the bottom | Settings (style, today panel, weather, ZIP code, sounds, horoscope) |
-| ☆ in the today panel | Keep the settings panel open |
 
 ### Wallpaper mode and edit mode
 
 In wallpaper mode the calendar sits behind your desktop icons, so you'll see it when you minimize your windows (Win+D). Mouse moves, clicks, drags and scrolling over the desktop are passed through to the calendar.
 
-Windows doesn't send keystrokes to the desktop, so when you need to type (you open a day, click a text box, or pin the settings), Almanac switches to **edit mode**: the calendar comes to the front with keyboard focus. Press **Esc**, close the day panel, or click another app, and it goes back behind your icons.
+Windows doesn't send keystrokes to the desktop, so when you need to type (you open a day or click a text box), Almanac switches to **edit mode**: the calendar comes to the front with keyboard focus. Press **Esc**, close the day panel, or click another app, and it goes back behind your icons.
 
 Tip: Explorer also receives your clicks, so double-clicking where a desktop icon sits will open that icon too. Hiding desktop icons (right-click the desktop → **View** → **Show desktop icons**) gives the calendar the whole desktop.
 
@@ -147,3 +163,4 @@ The page uses a strict Content Security Policy (no inline scripts, no remote res
 - [koffi](https://koffi.dev/) (Windows API access)
 - Fonts: [Inter](https://rsms.me/inter/) and [Zilla Slab](https://github.com/mozilla/zilla-slab), both under the SIL Open Font License (see `web/fonts/`)
 - Weather data: [Visual Crossing](https://www.visualcrossing.com/)
+- Horoscopes: [API Ninjas](https://api-ninjas.com/api/horoscope)
