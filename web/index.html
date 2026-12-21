@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/quill.snow.css">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="dreamboard/dreamboard.css">
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
   <title>Almanac</title>
 </head>
@@ -239,6 +240,13 @@
       <label><input type="checkbox" id="showWeather"> Weather / moon</label>
       <label><input type="checkbox" id="enableSounds"> Sounds</label>
       <label><input type="checkbox" id="showHiddenEvents"> Hidden events</label>
+    </div>
+    <div class="settingsGroup">
+      <label title="Dreams from Morrow, on the calendar and in the today panel"><input type="checkbox" id="enableDreams"> Dream board</label>
+      <div id="dreamOptions" class="settingsSub">
+        <label><input type="checkbox" id="dreamMarkers"> Milestones on the calendar</label>
+        <label><input type="checkbox" id="dreamCard"> Dream card in today panel</label>
+      </div>
     </div>
     <div class="settingsGroup">
       <label for="zipCode">ZIP</label>

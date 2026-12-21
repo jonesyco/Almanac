@@ -93,7 +93,7 @@ Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then (when running 
 | Drag across days | Create an event for that range |
 | Double-click an event bar | Edit that event |
 | ‹ › in the top-left corner (or ← →) | Previous / next year |
-| Hover the **options** tab at the bottom | Settings (style, today panel, weather, ZIP code, sounds, horoscope) |
+| Hover the **options** tab at the bottom of the today panel | Settings (style, today panel, weather, ZIP code, sounds, horoscope) |
 
 ### Wallpaper mode and edit mode
 
