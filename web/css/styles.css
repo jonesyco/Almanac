@@ -145,6 +145,9 @@ body {
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 
+/* today panel width; the options panel sits under it at the same width */
+:root { --rail-w: clamp(380px, 14vw, 680px); }
+
 #layout {
   position: fixed;
   inset: 0;
@@ -282,7 +285,7 @@ td.hasEvent > span::after {
 /* ---------- 5. Today panel ---------- */
 .rail {
   box-sizing: border-box;
-  width: clamp(380px, 14vw, 680px);
+  width: var(--rail-w);
   height: 100%;
   flex: none;
   overflow-y: auto;
@@ -590,21 +593,24 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 /* ---------- 7. Settings panel & snackbar ---------- */
 #settingsPanel {
   position: fixed;
-  left: 50%;
+  right: 0;
   bottom: 0;
   z-index: 6;
-  width: min(1180px, 92vw);
-  transform: translate(-50%, 100%);
+  box-sizing: border-box;
+  width: var(--rail-w);
+  max-height: 100vh;
+  transform: translateY(100%);
   transition: transform 0.3s ease;
   background: var(--panel-bg);
   backdrop-filter: var(--panel-blur);
   border: 1px solid var(--panel-border);
   border-bottom: none;
-  border-radius: 14px 14px 0 0;
+  border-right: none;
+  border-radius: 14px 0 0 0;
   box-shadow: var(--panel-shadow);
   font-size: 15px;
 }
-#settingsPanel.open { transform: translate(-50%, 0); }
+#settingsPanel.open { transform: translateY(0); }
 #handle {
   position: absolute;
   top: -26px;
@@ -624,11 +630,13 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
   color: var(--muted);
   font-size: 13px;
 }
-.settingsGrid { display: flex; flex-wrap: wrap; gap: 14px 34px; padding: 18px 26px; align-items: center; }
-.settingsGroup { display: flex; gap: 14px; align-items: center; }
+/* one group per row so everything fits the panel's width */
+.settingsGrid { display: flex; flex-direction: column; gap: 14px; padding: 18px 24px; overflow-y: auto; max-height: calc(100vh - 26px); box-sizing: border-box; }
+.settingsGroup { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.settingsGroup + .settingsGroup { padding-top: 14px; border-top: 1px solid var(--panel-border); }
 .settingsGroup label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .settingsLabel { color: var(--muted); }
-.settingsSub { display: flex; gap: 14px; align-items: center; padding-left: 14px; border-left: 1px dashed var(--panel-border); }
+.settingsSub { display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; padding-left: 14px; border-left: 1px dashed var(--panel-border); }
 .settingsSub.off { opacity: 0.45; pointer-events: none; }
 .cornerYear.dbClickable { cursor: pointer; }
 .zipCode { width: 90px; }
