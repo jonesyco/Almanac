@@ -1,0 +1,4 @@
+{
+  "//": "Marks the dreamboard module's .js files as ES modules for Node (tests). dreams-file.cjs stays CommonJS.",
+  "type": "module"
+}

@@ -24,6 +24,9 @@ const settings = {
   showHidden: false,
   horoscope: false,
   zodiacSign: "Scorpio",
+  dreams: false,       // Dream board (data from Morrow)
+  dreamMarkers: true,
+  dreamCard: true,
 };
 const features = { weather: false, horoscope: false };
 
@@ -130,6 +133,7 @@ function DisplayYear(year) {
   if (dateKey && el(dateKey)) el(dateKey).classList.add("activeDate");
   HighlightDates();
   RenderEventBarsSoon();
+  if (Dreams()) Dreams().renderYear(year);
 }
 
 function DisplayMonth(month, year) {
@@ -283,6 +287,7 @@ async function OpenDay(cell, options = {}) {
   LoadCarriedOver(dateKey);
   RenderHoroscope(dateKey);
   RenderWeather(dateKey);
+  if (Dreams()) Dreams().renderDay(dateKey);
 
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
@@ -308,6 +313,7 @@ async function CloseDay() {
   document.querySelectorAll(".activeDate").forEach((c) => c.classList.remove("activeDate"));
   if (journalDirty) await SaveJournal();
   dateKey = "";
+  if (Dreams()) Dreams().closeDay();
   el("taskList").innerHTML = "";
   el("carriedOverList").innerHTML = "";
   await CleanUpStorage();
@@ -373,6 +379,7 @@ function RenderCarriedOver(items) {
       obj.done = checkbox.checked;
       li.classList.toggle("on", obj.done);
       SaveTasks(dayKey, list);
+      if (Dreams()) Dreams().taskToggled(obj, dayKey);
       Clicker();
       el("carriedOverCount").textContent = listEl.querySelectorAll("li:not(.on)").length;
     });
@@ -414,6 +421,7 @@ function RenderTaskList(listEl, list, key, options = {}) {
       obj.done = checkbox.checked;
       li.classList.toggle("on", obj.done);
       SaveTasks(key, list).then(() => SyncOpenDay(key));
+      if (Dreams()) Dreams().taskToggled(obj, key);
       Clicker();
     });
     const text = document.createElement("span");
@@ -431,6 +439,13 @@ function RenderTaskList(listEl, list, key, options = {}) {
       RenderTaskList(listEl, list, key, options);
     });
     li.appendChild(btnDel);
+    // Dream board: a ◆ button links the task to a dream.
+    if (Dreams()) {
+      Dreams().decorateTask(li, obj, key, () => {
+        SaveTasks(key, list).then(() => SyncOpenDay(key));
+        RenderTaskList(listEl, list, key, options);
+      });
+    }
     listEl.appendChild(li);
   });
 }
@@ -671,6 +686,8 @@ async function RenderRail() {
     ? journal.length > 220 ? journal.slice(0, 220) + "\u2026" : journal
     : "Nothing written today.";
   el("railJournalBtn").textContent = journal ? "Open \u2192" : "Write \u2192";
+
+  if (Dreams()) Dreams().renderRail();
 }
 
 function RenderRailEvents() {
@@ -798,8 +815,10 @@ async function LoadGlobalSettings() {
     Object.assign(features, await window.almanac.features());
   }
 
-  const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign", "showHiddenEvents"];
-  const [style, rail, zip, weather, sound, horoscope, sign, showHidden] = await Promise.all(names.map(LoadContent));
+  const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign", "showHiddenEvents",
+    "enableDreams", "dreamMarkers", "dreamCard"];
+  const [style, rail, zip, weather, sound, horoscope, sign, showHidden, dreams, dreamMarkers, dreamCard] =
+    await Promise.all(names.map(LoadContent));
   if (STYLES.includes(style)) settings.style = style;
   if (typeof rail === "boolean") settings.rail = rail;
   if (CheckZip(zip)) settings.zipCode = zip;
@@ -808,6 +827,9 @@ async function LoadGlobalSettings() {
   if (typeof horoscope === "boolean") settings.horoscope = horoscope;
   if (typeof sign === "string") settings.zodiacSign = sign;
   if (typeof showHidden === "boolean") settings.showHidden = showHidden;
+  if (typeof dreams === "boolean") settings.dreams = dreams;
+  if (typeof dreamMarkers === "boolean") settings.dreamMarkers = dreamMarkers;
+  if (typeof dreamCard === "boolean") settings.dreamCard = dreamCard;
 
   document.querySelectorAll('input[name="style"]').forEach((r) => {
     r.checked = r.value === settings.style;
@@ -819,6 +841,9 @@ async function LoadGlobalSettings() {
   el("showHiddenEvents").checked = settings.showHidden;
   el("enableHoroscope").checked = settings.horoscope;
   el("zodiacSign").value = settings.zodiacSign;
+  el("enableDreams").checked = settings.dreams;
+  el("dreamMarkers").checked = settings.dreamMarkers;
+  el("dreamCard").checked = settings.dreamCard;
 
   if (!features.weather) {
     el("showWeather").disabled = true;
@@ -829,6 +854,7 @@ async function LoadGlobalSettings() {
   }
   ApplyStyle(settings.style);
   ApplyRail(settings.rail);
+  await ApplyDreams();
 }
 
 function BindSettings() {
@@ -896,6 +922,20 @@ function BindSettings() {
     }
   });
 
+  el("enableDreams").addEventListener("change", async (e) => {
+    settings.dreams = e.target.checked;
+    SaveContent("enableDreams", settings.dreams);
+    await ApplyDreams();
+    ShowSnackbar(settings.dreams ? "Dream board on" : "Dream board off");
+  });
+  for (const [id, name] of [["dreamMarkers", "dreamMarkers"], ["dreamCard", "dreamCard"]]) {
+    el(id).addEventListener("change", (e) => {
+      settings[name] = e.target.checked;
+      SaveContent(id, settings[name]);
+      if (Dreams()) Dreams().setOptions(DreamOptions());
+    });
+  }
+
   // Hover slides the panel up.
   settingsPanel.addEventListener("mouseenter", () => settingsPanel.classList.add("open"));
   settingsPanel.addEventListener("mouseleave", () => settingsPanel.classList.remove("open"));
@@ -929,6 +969,53 @@ function BindWallpaperMode() {
   window.almanac.onMode((mode) => {
     document.body.dataset.mode = mode;
   });
+}
+
+/// ---------------------------------------------------------------------------
+/// Dream board. The module (web/dreamboard, copied from Morrow) is only
+/// loaded once "Dream board" is ticked; unticking hides it all and deletes
+/// nothing. Its data is Morrow's dreams.json, reached through window.dreams.
+/// ---------------------------------------------------------------------------
+let dreamAdapter = null;
+
+/// Dreams() : the adapter while the dream board is on, else null
+function Dreams() {
+  return dreamAdapter && dreamAdapter.isEnabled() ? dreamAdapter : null;
+}
+
+function DreamOptions() {
+  return { markers: settings.dreamMarkers, card: settings.dreamCard };
+}
+
+/// RefreshDreamTasks() : dreams changed elsewhere; redraw the task lists
+function RefreshDreamTasks() {
+  RenderRail();
+  if (IsDayOpen()) LoadTasks(dateKey);
+}
+
+async function ApplyDreams() {
+  el("dreamOptions").classList.toggle("off", !settings.dreams);
+  el("cornerYear").classList.toggle("dbClickable", settings.dreams);
+  el("cornerYear").title = settings.dreams ? "Dream board (B)" : "";
+  if (settings.dreams && window.dreams) {
+    try {
+      if (!dreamAdapter) dreamAdapter = await import("../dreamboard/almanac-adapter.js");
+      await dreamAdapter.enable({ options: DreamOptions(), todayKey: TodayKey, snackbar: ShowSnackbar, refresh: RefreshDreamTasks });
+    } catch (err) {
+      console.error("Dream board failed to load", err);
+      ShowSnackbar("Dream board could not load");
+      return;
+    }
+    dreamAdapter.renderYear(displayYear);
+  } else if (dreamAdapter) {
+    dreamAdapter.disable();
+  }
+  // Redraw the task lists so the ◆ buttons appear or go.
+  RenderRail();
+  if (IsDayOpen()) {
+    LoadTasks(dateKey);
+    if (Dreams()) Dreams().renderDay(dateKey);
+  }
 }
 
 /// ---------------------------------------------------------------------------
@@ -980,9 +1067,18 @@ function BindEvents() {
     if (cell) OpenDay(cell);
   });
 
+  el("cornerYear").addEventListener("click", () => {
+    if (Dreams()) Dreams().toggleBoard();
+  });
+
   document.addEventListener("keydown", (e) => {
+    const typing = e.target.closest && e.target.closest("input, select, textarea, .ql-editor, [contenteditable]");
     if (e.key === "Escape" && IsDayOpen()) {
       CloseDay();
+    } else if (e.key === "Escape" && Dreams() && Dreams().isBoardShown()) {
+      Dreams().toggleBoard(false);
+    } else if ((e.key === "b" || e.key === "B") && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && Dreams()) {
+      Dreams().toggleBoard();
     } else if (e.key === "Escape") {
       if (document.activeElement) document.activeElement.blur();
       RequestKeyboard(false);

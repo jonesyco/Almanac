@@ -1,10 +1,11 @@
 // Almanac - Electron main process
-const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, nativeImage, powerMonitor } = require('electron')
+const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, nativeImage, powerMonitor, webContents } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
 const isWindows = process.platform === 'win32'
 const { Wallpaper } = isWindows ? require('./wallpaper') : {}
+const dreamsFile = require('./web/dreamboard/dreams-file.cjs')
 
 // The app used to be called PlayCal. Move its data folder (tasks, journal,
 // events, config.json) to the new name once; if that fails, keep using it.
@@ -142,6 +143,15 @@ ipcMain.handle('almanac:horoscope', async (_e, sign) => {
   } catch (err) {
     return { error: err.name === 'TimeoutError' ? 'horoscope service timed out' : err.message }
   }
+})
+
+// ---------------------------------------------------------------------------
+// Dream board: dreams.json is shared with Morrow, in Morrow's data folder.
+// The page only asks for it once "Dream board" is ticked in the options.
+// ---------------------------------------------------------------------------
+const dreams = dreamsFile.register(ipcMain, {
+  dir: process.env.ALMANAC_DREAMS_DIR || path.join(app.getPath('appData'), 'Morrow'),
+  allWebContents: () => webContents.getAllWebContents()
 })
 
 // ---------------------------------------------------------------------------
@@ -427,6 +437,7 @@ app.on('before-quit', () => {
   quitting = true
   clearInterval(healthTimer)
   if (wallpaper) wallpaper.dispose()
+  dreams.dispose()
 })
 
 app.on('window-all-closed', () => {
