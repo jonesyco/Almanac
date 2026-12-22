@@ -225,6 +225,16 @@ td.past > span { opacity: var(--past-opacity); }
 td.today { box-shadow: var(--today-ring); }
 body:not([data-style="heatmap"]) td.today { background: var(--today-bg) !important; }
 td.today > span { font-weight: 700; }
+/* full moon: small icon in the top-right corner of the day */
+img.fullMoonIcon {
+  position: absolute;
+  top: 0.2em;
+  right: 0.15em;
+  width: 0.62em;
+  height: 0.62em;
+  pointer-events: auto;
+}
+td.past > img.fullMoonIcon { opacity: var(--past-opacity); }
 td.activeDate { background: var(--active-bg) !important; }
 td.selecting { background: var(--select-bg) !important; }
 

@@ -22,6 +22,7 @@ const settings = {
   weather: true,
   sound: false,
   showHidden: false,
+  fullMoons: true,
   horoscope: false,
   zodiacSign: "Scorpio",
   dreams: false,       // Dream board (data from Morrow)
@@ -132,6 +133,7 @@ function DisplayYear(year) {
   }
   if (dateKey && el(dateKey)) el(dateKey).classList.add("activeDate");
   HighlightDates();
+  RenderFullMoons();
   RenderEventBarsSoon();
   if (Dreams()) Dreams().renderYear(year);
 }
@@ -201,6 +203,23 @@ async function HighlightDates() {
     cell.dataset.level = s === 0 ? 0 : s === 1 ? 1 : s <= 3 ? 2 : s <= 5 ? 3 : 4;
     cell.classList.toggle("hasEvent", marked.has(cell.id));
   });
+}
+
+/// RenderFullMoons() : a small full moon icon on each full moon day (moons.js),
+/// or none when "Full moons" is off in Options
+function RenderFullMoons() {
+  calendarBody.querySelectorAll("img.fullMoonIcon").forEach((img) => img.remove());
+  if (!settings.fullMoons) return;
+  for (const d of FullMoonsInYear(displayYear)) {
+    const cell = el(KeyFromDate(d));
+    if (!cell) continue;
+    const img = document.createElement("img");
+    img.className = "fullMoonIcon";
+    img.src = "images/fullmoon.png";
+    img.alt = "Full moon";
+    img.title = "Full moon, " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    cell.appendChild(img);
+  }
 }
 
 /// CheckForNewDay() : the page never reloads, so roll "today" over at midnight
@@ -816,8 +835,8 @@ async function LoadGlobalSettings() {
   }
 
   const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign", "showHiddenEvents",
-    "enableDreams", "dreamMarkers", "dreamCard"];
-  const [style, rail, zip, weather, sound, horoscope, sign, showHidden, dreams, dreamMarkers, dreamCard] =
+    "enableDreams", "dreamMarkers", "dreamCard", "showFullMoons"];
+  const [style, rail, zip, weather, sound, horoscope, sign, showHidden, dreams, dreamMarkers, dreamCard, fullMoons] =
     await Promise.all(names.map(LoadContent));
   if (STYLES.includes(style)) settings.style = style;
   if (typeof rail === "boolean") settings.rail = rail;
@@ -830,6 +849,7 @@ async function LoadGlobalSettings() {
   if (typeof dreams === "boolean") settings.dreams = dreams;
   if (typeof dreamMarkers === "boolean") settings.dreamMarkers = dreamMarkers;
   if (typeof dreamCard === "boolean") settings.dreamCard = dreamCard;
+  if (typeof fullMoons === "boolean") settings.fullMoons = fullMoons;
 
   document.querySelectorAll('input[name="style"]').forEach((r) => {
     r.checked = r.value === settings.style;
@@ -839,6 +859,7 @@ async function LoadGlobalSettings() {
   el("showWeather").checked = settings.weather;
   el("enableSounds").checked = settings.sound;
   el("showHiddenEvents").checked = settings.showHidden;
+  el("showFullMoons").checked = settings.fullMoons;
   el("enableHoroscope").checked = settings.horoscope;
   el("zodiacSign").value = settings.zodiacSign;
   el("enableDreams").checked = settings.dreams;
@@ -854,6 +875,7 @@ async function LoadGlobalSettings() {
   }
   ApplyStyle(settings.style);
   ApplyRail(settings.rail);
+  RenderFullMoons();
   await ApplyDreams();
 }
 
@@ -894,6 +916,13 @@ function BindSettings() {
     RenderRailEvents();
     if (dateKey) RenderEventList();
     ShowSnackbar(settings.showHidden ? "Showing hidden events" : "Hiding hidden events");
+  });
+
+  el("showFullMoons").addEventListener("change", (e) => {
+    settings.fullMoons = e.target.checked;
+    SaveContent("showFullMoons", settings.fullMoons);
+    RenderFullMoons();
+    ShowSnackbar(settings.fullMoons ? "Showing full moons" : "Hiding full moons");
   });
 
   el("enableHoroscope").addEventListener("change", (e) => {
