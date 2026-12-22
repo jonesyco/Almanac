@@ -13,6 +13,10 @@
 </head>
 <body data-style="glass">
 
+<!-- Behind everything: the desktop picture, then the page background that fades over it -->
+<div id="desktopPicture" hidden></div>
+<div id="pageBackdrop"></div>
+
 
 <div id="layout">
   <!-- Year calendar: one row per month -->
@@ -235,6 +239,11 @@
       <label><input type="radio" name="style" value="paper"> Paper</label>
       <label><input type="radio" name="style" value="heatmap"> Heatmap</label>
     </div>
+    <div class="settingsGroup" title="Shows your desktop picture behind the calendar">
+      <label for="transparency">Transparency</label>
+      <input type="range" id="transparency" min="0" max="100" value="0">
+      <output id="transparencyValue" for="transparency">0%</output>
+    </div>
     <div class="settingsGroup">
       <label><input type="checkbox" id="showRail"> Today panel</label>
       <label><input type="checkbox" id="showWeather"> Weather / moon</label>
@@ -268,6 +277,7 @@
 <script src="scripts/quill.js"></script>
 <script src="scripts/image-resize.min.js"></script>
 <script src="scripts/moons.js"></script>
+<script src="scripts/backdrop.js"></script>
 <script src="scripts/events.js"></script>
 <script src="scripts/app.js"></script>
 </body>

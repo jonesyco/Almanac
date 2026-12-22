@@ -3,7 +3,7 @@
   "productName": "Almanac",
   "description": "Full-year desktop calendar with tasks and a daily journal",
   "main": "./main.js",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "author": "jon",
   "scripts": {
     "start": "electron .",
@@ -27,6 +27,7 @@
       "main.js",
       "preload.js",
       "wallpaper.js",
+      "desktop-picture.js",
       "web/**/*",
       "package.json",
       "!config.json",

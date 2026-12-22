@@ -30,6 +30,7 @@ Almanac lays out the whole year on one screen, one row per month with days lined
   - **Glass:** dark, with a tint that follows the time of day.
   - **Paper:** warm and minimal.
   - **Heatmap:** days shaded by how much is on them.
+- **See-through.** A Transparency slider in the options shows your Windows desktop picture behind the calendar, while dates and events stay solid. Still pictures only, not animated wallpapers from other apps.
 - **Light on the GPU.** Nothing animates continuously, so it can run all day.
 
 ## Requirements
@@ -93,7 +94,7 @@ Almanac reads `config.json` from `%APPDATA%\Almanac\` first, then (when running 
 | Drag across days | Create an event for that range |
 | Double-click an event bar | Edit that event |
 | ‹ › in the top-left corner (or ← →) | Previous / next year |
-| Hover the **options** tab at the bottom of the today panel | Settings (style, today panel, weather, full moons, ZIP code, sounds, horoscope) |
+| Hover the **options** tab at the bottom of the today panel | Settings (style, transparency, today panel, weather, full moons, ZIP code, sounds, horoscope) |
 
 ### Wallpaper mode and edit mode
 
@@ -123,12 +124,14 @@ Tasks, journal entries, events and settings are stored locally in the app's Inde
 ```
 main.js             Electron main process: window, wallpaper/edit mode, tray, API calls
 wallpaper.js        Windows-only: attaches the window behind the desktop icons, forwards mouse input
+desktop-picture.js  Windows-only: finds the desktop picture for the see-through calendar
 preload.js          The small API the page can use (weather, horoscope, edit-mode requests)
 config.example.json Template for API keys
 web/
   index.html        Page structure
   css/styles.css    All styles; each style is a block of CSS variables
   scripts/app.js    Calendar, today panel, day panel, tasks, journal, settings
+  scripts/backdrop.js Draws the desktop picture and fades the page background
   scripts/events.js Events, recurrence, event bars, drag-to-create
   fonts/, images/, sounds/
 ```

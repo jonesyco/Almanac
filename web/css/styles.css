@@ -18,6 +18,7 @@ body {
   --font: "Inter", system-ui, sans-serif;
   --font-display: "Inter", system-ui, sans-serif;
   --tint-h: 230;
+  --solid: 100%; /* page background strength; set by backdrop.js */
 
   --text: rgba(255, 255, 255, 0.92);
   --muted: rgba(255, 255, 255, 0.55);
@@ -54,7 +55,7 @@ body {
   --event-bar-mode: full;
 
   color-scheme: dark;
-  background:
+  --page-bg:
     radial-gradient(1600px 1000px at 12% 8%, hsl(var(--tint-h) 70% 38% / 0.55), transparent 62%),
     radial-gradient(1800px 1100px at 88% 95%, hsl(calc(var(--tint-h) + 45) 65% 32% / 0.5), transparent 62%),
     radial-gradient(1200px 900px at 55% 45%, hsl(calc(var(--tint-h) - 30) 60% 25% / 0.35), transparent 70%),
@@ -91,7 +92,7 @@ body[data-style="paper"] {
   --bar-text: #2b2a27;
   --bar-radius: 3px;
   color-scheme: light;
-  background: #f6f3ec;
+  --page-bg: #f6f3ec;
 }
 
 body[data-style="heatmap"] {
@@ -102,8 +103,8 @@ body[data-style="heatmap"] {
   --danger: #f85149;
   --header-text: #6e7681;
   --month-text: #c9d1d9;
-  --cell-bg: #161b22;
-  --cell-weekend: #161b22;
+  --cell-bg: color-mix(in srgb, #161b22 var(--solid), transparent);
+  --cell-weekend: var(--cell-bg);
   --cell-border: transparent;
   --cell-hover: #1f2630;
   --cell-text: #8b949e;
@@ -124,7 +125,7 @@ body[data-style="heatmap"] {
   --bar-radius: 3px;
   --event-bar-mode: thin;
   color-scheme: dark;
-  background: #0d1117;
+  --page-bg: #0d1117;
 }
 
 /* ---------- 2. Base & layout ---------- */
@@ -143,6 +144,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
+#desktopPicture { position: fixed; z-index: -2; }
+#pageBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--page-bg);
+  opacity: var(--solid);
+}
 button, input, select { font: inherit; color: inherit; }
 
 /* today panel width; the options panel sits under it at the same width */
@@ -651,7 +660,9 @@ body[data-style="glass"] .drawer { background: rgba(14, 18, 32, 0.8); }
 .cornerYear.dbClickable { cursor: pointer; }
 .zipCode { width: 90px; }
 .zodiacSign option { color: #000; }
-#settingsPanel input[type="radio"], #settingsPanel input[type="checkbox"] { accent-color: var(--accent); }
+#transparency { flex: 1; min-width: 120px; }
+#transparencyValue { min-width: 3em; text-align: right; color: var(--muted); }
+#settingsPanel input[type="radio"], #settingsPanel input[type="checkbox"], #transparency { accent-color: var(--accent); }
 label:has(input:disabled) { opacity: 0.45; }
 
 #snackbar-container {
@@ -737,13 +748,15 @@ body[data-style="paper"] .drawer { background: var(--panel-bg); }
 body[data-style="paper"] .railWeekday,
 body[data-style="paper"] .drawerTitle { font-weight: 500; }
 
-/* Heatmap: tiles shaded by how much is on each day */
+/* Heatmap: tiles shaded by how much is on each day. When the calendar is
+   see-through, shaded tiles keep at least 60% so the heatmap still reads. */
+body[data-style="heatmap"] { --shade: calc(60% + var(--solid) * 0.4); }
 body[data-style="heatmap"] #calendar { border-collapse: separate; border-spacing: 4px; }
 body[data-style="heatmap"] #calendar-body td { border: none; border-radius: 6px; }
-body[data-style="heatmap"] td[data-level="1"] { background: #0e4429; color: #c9d1d9; }
-body[data-style="heatmap"] td[data-level="2"] { background: #006d32; color: #e6edf3; }
-body[data-style="heatmap"] td[data-level="3"] { background: #26a641; color: #0d1117; }
-body[data-style="heatmap"] td[data-level="4"] { background: #39d353; color: #0d1117; }
+body[data-style="heatmap"] td[data-level="1"] { background: color-mix(in srgb, #0e4429 var(--shade), transparent); color: #c9d1d9; }
+body[data-style="heatmap"] td[data-level="2"] { background: color-mix(in srgb, #006d32 var(--shade), transparent); color: #e6edf3; }
+body[data-style="heatmap"] td[data-level="3"] { background: color-mix(in srgb, #26a641 var(--shade), transparent); color: #0d1117; }
+body[data-style="heatmap"] td[data-level="4"] { background: color-mix(in srgb, #39d353 var(--shade), transparent); color: #0d1117; }
 body[data-style="heatmap"] td.month { background: transparent; text-align: right; padding-right: 0.8em; font-weight: 500; }
 body[data-style="heatmap"] td.today { box-shadow: var(--today-ring); }
 body[data-style="heatmap"] .eventBar { font-size: 0; padding: 0; }

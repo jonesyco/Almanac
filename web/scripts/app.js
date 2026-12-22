@@ -17,6 +17,7 @@ const settingsPanel = el("settingsPanel");
 /// User settings (persisted) and which API features have keys configured.
 const settings = {
   style: "glass",
+  transparency: 0,     // 0-100, how much of the desktop picture shows
   rail: true,
   zipCode: "97202",
   weather: true,
@@ -819,6 +820,12 @@ function ApplyStyle(style) {
   RenderEventBarsSoon();
 }
 
+/// ApplyTransparency(percent) : resolves to false if there is no picture to show
+function ApplyTransparency(percent) {
+  el("transparencyValue").textContent = percent + "%";
+  return Backdrop.Set(percent);
+}
+
 function ApplyRail(show) {
   document.body.classList.toggle("no-rail", !show);
   if (show) {
@@ -835,8 +842,8 @@ async function LoadGlobalSettings() {
   }
 
   const names = ["style", "showRail", "zipCode", "showWeather", "enableSounds", "enableHoroscope", "zodiacSign", "showHiddenEvents",
-    "enableDreams", "dreamMarkers", "dreamCard", "showFullMoons"];
-  const [style, rail, zip, weather, sound, horoscope, sign, showHidden, dreams, dreamMarkers, dreamCard, fullMoons] =
+    "enableDreams", "dreamMarkers", "dreamCard", "showFullMoons", "transparency"];
+  const [style, rail, zip, weather, sound, horoscope, sign, showHidden, dreams, dreamMarkers, dreamCard, fullMoons, transparency] =
     await Promise.all(names.map(LoadContent));
   if (STYLES.includes(style)) settings.style = style;
   if (typeof rail === "boolean") settings.rail = rail;
@@ -850,10 +857,12 @@ async function LoadGlobalSettings() {
   if (typeof dreamMarkers === "boolean") settings.dreamMarkers = dreamMarkers;
   if (typeof dreamCard === "boolean") settings.dreamCard = dreamCard;
   if (typeof fullMoons === "boolean") settings.fullMoons = fullMoons;
+  if (transparency >= 0 && transparency <= 100) settings.transparency = Number(transparency);
 
   document.querySelectorAll('input[name="style"]').forEach((r) => {
     r.checked = r.value === settings.style;
   });
+  el("transparency").value = settings.transparency;
   el("showRail").checked = settings.rail;
   el("zipCode").value = settings.zipCode;
   el("showWeather").checked = settings.weather;
@@ -874,6 +883,7 @@ async function LoadGlobalSettings() {
     el("enableHoroscope").parentElement.title = "Add apiNinjasKey to config.json to fetch new horoscopes";
   }
   ApplyStyle(settings.style);
+  ApplyTransparency(settings.transparency);
   ApplyRail(settings.rail);
   RenderFullMoons();
   await ApplyDreams();
@@ -886,6 +896,15 @@ function BindSettings() {
       SaveContent("style", settings.style);
       ApplyStyle(settings.style);
     });
+  });
+
+  el("transparency").addEventListener("input", (e) => {
+    settings.transparency = Number(e.target.value);
+    ApplyTransparency(settings.transparency);
+  });
+  el("transparency").addEventListener("change", async () => {
+    SaveContent("transparency", settings.transparency);
+    if (!await ApplyTransparency(settings.transparency)) ShowSnackbar("Could not read your desktop picture");
   });
 
   el("showRail").addEventListener("change", (e) => {
@@ -977,6 +996,8 @@ function BindSettings() {
 /// has focus, and gives it back when none of those is true.
 /// ---------------------------------------------------------------------------
 function IsTextTarget(node) {
+  // A slider needs no keyboard, and edit mode would interrupt the drag.
+  if (node && node.type === "range") return false;
   return Boolean(node && node.closest && node.closest("input, select, textarea, .ql-editor"));
 }
 

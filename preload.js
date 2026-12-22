@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld('almanac', {
   features: () => ipcRenderer.invoke('almanac:features'),
   weather: (zip, dateKey) => ipcRenderer.invoke('almanac:weather', zip, dateKey),
   horoscope: (sign) => ipcRenderer.invoke('almanac:horoscope', sign),
+  // See-through calendar: the Windows desktop picture and how it is placed.
+  desktopPicture: () => ipcRenderer.invoke('almanac:desktop-picture'),
+  onDesktopPictureChange: (callback) => ipcRenderer.on('almanac:desktop-picture-changed', () => callback()),
   // Wallpaper mode: ask for the keyboard (edit mode) or give it back.
   setInteractive: (wanted) => ipcRenderer.send('almanac:interactive', Boolean(wanted)),
   onMode: (callback) => ipcRenderer.on('almanac:mode', (_e, mode) => callback(mode))

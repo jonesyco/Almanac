@@ -41,6 +41,7 @@ const GetWindowLongPtrW = user32.func('intptr_t __stdcall GetWindowLongPtrW(uint
 const SetWindowLongPtrW = user32.func('intptr_t __stdcall SetWindowLongPtrW(uintptr_t hwnd, int index, intptr_t value)')
 const GetSystemMetrics = user32.func('int __stdcall GetSystemMetrics(int index)')
 const WindowFromPoint = user32.func('uintptr_t __stdcall WindowFromPoint(POINT pt)')
+const ClientToScreen = user32.func('bool __stdcall ClientToScreen(uintptr_t hwnd, _Inout_ POINT *pt)')
 const GetClassNameW = user32.func('int __stdcall GetClassNameW(uintptr_t hwnd, _Out_ uint16_t *buf, int max)')
 const GetDoubleClickTime = user32.func('uint32_t __stdcall GetDoubleClickTime()')
 const SetWindowsHookExW = user32.func('uintptr_t __stdcall SetWindowsHookExW(int id, HookProc *proc, uintptr_t hmod, uint32_t thread)')
@@ -169,6 +170,14 @@ class Wallpaper {
       const { x, y, width, height } = this.rect
       SetWindowPos(this.hwnd, 0, x, y, width, height, SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW)
     }
+  }
+
+  /// pageOrigin() : where the page's top-left corner is on screen, in physical
+  /// pixels. Windows keeps a few pixels of border even on a frameless window.
+  pageOrigin () {
+    const pt = { x: 0, y: 0 }
+    ClientToScreen(this.hwnd, pt)
+    return pt
   }
 
   /// isHealthy() : still parented where we put it? (Explorer restarts break this)

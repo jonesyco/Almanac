@@ -5,6 +5,7 @@ const fs = require('fs')
 
 const isWindows = process.platform === 'win32'
 const { Wallpaper } = isWindows ? require('./wallpaper') : {}
+const desktopPicture = isWindows ? require('./desktop-picture') : null
 const dreamsFile = require('./web/dreamboard/dreams-file.cjs')
 
 // The app used to be called PlayCal. Move its data folder (tasks, journal,
@@ -170,6 +171,9 @@ let quitting = false
 let tray = null
 let healthTimer = null
 let leaveTimer = null
+let pictureTimer = null
+let checkPicture = null
+let picture = {} // last one read: { file, version, image }
 
 function targetDisplay () {
   const all = screen.getAllDisplays()
@@ -305,6 +309,7 @@ function enterEditMode () {
   // Not topmost for good: only long enough to win focus.
   setTimeout(() => { if (win) win.setAlwaysOnTop(false) }, 300)
   win.webContents.send('almanac:mode', 'edit')
+  if (checkPicture) checkPicture() // the page may have shifted by its border
 }
 
 function leaveEditMode () {
@@ -319,6 +324,7 @@ function leaveEditMode () {
   }
   win.setFocusable(false)
   win.webContents.send('almanac:mode', 'wallpaper')
+  if (checkPicture) checkPicture()
 }
 
 // The page says when it needs the keyboard (a day is open, a box has focus).
@@ -329,6 +335,53 @@ ipcMain.on('almanac:interactive', (_e, wanted) => {
     leaveTimer = setTimeout(leaveEditMode, 250)
   }
 })
+
+// See-through calendar: the page draws the desktop picture itself. box is where
+// the picture goes, relative to the page; in window mode it fills the window.
+function pictureState () {
+  const settings = desktopPicture.readSettings()
+  let box = null
+  if (wallpaper) {
+    const { bounds, scaleFactor } = targetDisplay()
+    const areas = (settings.fit === 'span' ? screen.getAllDisplays().map((d) => d.bounds) : [bounds])
+      .map((area) => screen.dipToScreenRect(null, area))
+    const origin = wallpaper.pageOrigin()
+    const left = Math.min(...areas.map((a) => a.x))
+    const top = Math.min(...areas.map((a) => a.y))
+    box = {
+      x: (left - origin.x) / scaleFactor,
+      y: (top - origin.y) / scaleFactor,
+      width: (Math.max(...areas.map((a) => a.x + a.width)) - left) / scaleFactor,
+      height: (Math.max(...areas.map((a) => a.y + a.height)) - top) / scaleFactor
+    }
+  }
+  return { settings, box }
+}
+
+ipcMain.handle('almanac:desktop-picture', async () => {
+  if (!desktopPicture) return null
+  const state = pictureState()
+  watchPicture(JSON.stringify(state))
+  const { file, version } = state.settings
+  if (!picture.image || picture.file !== file || picture.version !== version) {
+    picture = { file, version, image: await desktopPicture.readPicture(state.settings) }
+  }
+  const { image } = picture
+  return image && { ...image, fit: state.settings.fit, color: state.settings.color, box: state.box }
+})
+
+/// watchPicture(shown) : tell the page when the picture, its position or the
+/// display differs from what it was last given. Only runs once it has asked.
+function watchPicture (shown) {
+  clearInterval(pictureTimer)
+  checkPicture = () => {
+    const now = JSON.stringify(pictureState())
+    if (now === shown || !win) return
+    shown = now
+    win.webContents.send('almanac:desktop-picture-changed')
+  }
+  pictureTimer = setInterval(checkPicture, 5000)
+}
 
 function setWallpaperMode (on) {
   prefs.wallpaper = on
@@ -436,6 +489,7 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   quitting = true
   clearInterval(healthTimer)
+  clearInterval(pictureTimer)
   if (wallpaper) wallpaper.dispose()
   dreams.dispose()
 })
