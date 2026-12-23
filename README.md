@@ -11,6 +11,7 @@ Almanac lays out the whole year on one screen, one row per month with days lined
 - **Whole year at a glance.** 12 month rows, past days dimmed, today highlighted.
 - **Events**
   - Drag across days to create one. Events can span several days and cross month or year boundaries.
+  - Pick one of eight colours, or any colour from the colour picker.
   - Overlapping events stack, with a "+n" badge when a day runs out of room.
   - Events can repeat weekly, every 2 weeks, monthly or yearly, with an optional end date and a "Friday before if it lands on a weekend" rule for paydays.
   - Single dates of a series can be skipped.

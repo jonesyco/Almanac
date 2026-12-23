@@ -243,6 +243,7 @@ function RenderEventBars() {
       if (seg.segStart === occ.start) bar.classList.add("startsHere");
       if (seg.segEnd === occ.end) bar.classList.add("endsHere");
       bar.style.setProperty("--c", occ.ev.color);
+      if (IsLightColor(occ.ev.color)) bar.classList.add("lightColor");
       bar.style.left = a.left - origin.left + 3 + "px";
       bar.style.width = b.right - a.left - 6 + "px";
       bar.style.height = barHeight + "px";
@@ -285,6 +286,40 @@ function BuildColorSwatches() {
     label.appendChild(input);
     box.appendChild(label);
   });
+
+  // Last swatch: any colour, from the colour picker.
+  const label = document.createElement("label");
+  label.id = "customColor";
+  label.title = "Custom colour";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "eventColor";
+  const picker = document.createElement("input");
+  picker.type = "color";
+  picker.id = "eventColorPicker";
+  picker.setAttribute("aria-label", "Custom colour");
+  for (const type of ["click", "input"]) {
+    picker.addEventListener(type, () => {
+      SetCustomColor(picker.value);
+      radio.checked = true;
+    });
+  }
+  label.append(radio, picker);
+  box.appendChild(label);
+}
+
+/// SetCustomColor(color) : what the custom swatch shows and starts from
+function SetCustomColor(color) {
+  const label = el("customColor");
+  label.style.setProperty("--c", color);
+  label.querySelector('input[type="radio"]').value = color;
+  el("eventColorPicker").value = color;
+}
+
+/// IsLightColor(color) : "#rrggbb" too light for white text
+function IsLightColor(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
 }
 
 function SelectedColor() {
@@ -293,6 +328,7 @@ function SelectedColor() {
 }
 
 function SetColor(color) {
+  if (!EVENT_COLORS.includes(color)) SetCustomColor(color);
   document.querySelectorAll('input[name="eventColor"]').forEach((r) => {
     r.checked = r.value === color;
   });
@@ -319,6 +355,9 @@ function ResetEventForm(startIso, endIso, show = false) {
   UpdateRepeatFields();
   el("eventFormHeading").textContent = "New event";
   el("eventSubmit").textContent = "Add event";
+  // Offer the latest custom colour again, so it's easy to reuse.
+  const lastCustom = events.findLast((ev) => !EVENT_COLORS.includes(ev.color));
+  if (lastCustom) SetCustomColor(lastCustom.color);
   // Rotate through colours so neighbouring events differ.
   SetColor(EVENT_COLORS[events.length % EVENT_COLORS.length]);
 }
